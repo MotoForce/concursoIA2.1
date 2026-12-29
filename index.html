@@ -5073,6 +5073,58 @@ body.light #sidebarCloseBtn{background:#e8f3fd;color:#0b2c4d;border-color:#9fc6e
   },true);
 })();
 </script>
+
+<script id="v52-acesso-autocorrecao">
+/* Autocorreção do acesso: nunca deixar a tela inicial visível como
+   "Bloqueado • 0" sem o portão do código, nem portão escondido sem sessão.
+   Se a sessão salva é válida, reaplica o plano; se não é, mostra o código. */
+(function(){
+  'use strict';
+  var KEY='ct_v40_access';
+  function readSession(){
+    try{
+      var s=JSON.parse(localStorage.getItem(KEY)||'null');
+      if(!s||Number(s.expiresAt||0)<=Date.now())return null;
+      if(['BASIC','PRO','PREMIUM'].indexOf(s.planId)<0)return null;
+      return s;
+    }catch(e){return null;}
+  }
+  function apply(session){
+    window.CONCURSORIA_ACCESS={id:session.planId,label:session.planLabel,
+      questionLimit:Number(session.questionLimit)||10000,expiresAt:Number(session.expiresAt)||0};
+    document.documentElement.dataset.accessLevel=String(session.planId).toLowerCase();
+    var badge=document.getElementById('accessPlanBadge');
+    if(badge)badge.textContent=session.planLabel+' • '+(Number(session.questionLimit)||10000).toLocaleString('pt-BR')+' questões';
+    var sum=document.getElementById('accessLevelSummary');
+    if(sum)sum.textContent='Acesso '+session.planLabel+' • limite de '+(Number(session.questionLimit)||10000).toLocaleString('pt-BR')+' questões';
+    var gate=document.getElementById('accessGate');
+    if(gate){gate.classList.add('hidden');gate.setAttribute('aria-hidden','true');}
+    document.body.classList.remove('access-locked');
+  }
+  function heal(){
+    var gate=document.getElementById('accessGate');
+    var session=readSession();
+    var access=window.CONCURSORIA_ACCESS;
+    var locked=!access||access.id==='LOCKED'||!Number(access.questionLimit);
+    if(session&&(locked||(gate&&!gate.classList.contains('hidden')))){
+      apply(session);
+      try{if(typeof renderDashboard==='function')renderDashboard();}catch(e){}
+      try{if(typeof refreshQuestionStats==='function')refreshQuestionStats();}catch(e){}
+    }else if(!session&&gate&&gate.classList.contains('hidden')){
+      /* Sem sessão e sem portão = tela travada. Mostra o código de novo. */
+      gate.classList.remove('hidden');gate.removeAttribute('aria-hidden');
+      document.body.classList.add('access-locked');
+      var sb=document.getElementById('sidebar'); if(sb)sb.classList.remove('open');
+      document.body.classList.remove('sidebar-open');
+    }
+  }
+  var tries=0;
+  var timer=setInterval(function(){heal(); if(++tries>=30)clearInterval(timer);},1000);
+  window.addEventListener('pageshow',heal);
+  window.addEventListener('focus',heal);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)heal();});
+})();
+</script>
 </body>
 
 </html>
