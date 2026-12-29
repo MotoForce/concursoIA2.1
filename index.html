@@ -5015,6 +5015,64 @@ html.a11y-high-contrast h1,html.a11y-high-contrast h2,html.a11y-high-contrast h3
 html.a11y-high-contrast p,html.a11y-high-contrast li,html.a11y-high-contrast small,
 html.a11y-high-contrast span,html.a11y-high-contrast label{color:#fff!important}
 </style>
+
+<style id="v51-menu-destrava">
+/* Menu lateral nunca pode parecer tela congelada: fundo escurecido clicável,
+   botão fechar visível e largura que deixa a página reconhecível. */
+#sidebarScrim{position:fixed;inset:0;z-index:55;background:rgba(2,8,18,.62);backdrop-filter:blur(2px);display:none}
+body.sidebar-open #sidebarScrim{display:block}
+.sidebar{z-index:60!important;width:min(80vw,300px)!important}
+#sidebarCloseBtn{position:sticky;top:0;align-self:flex-end;z-index:2;margin:0 0 8px;padding:9px 13px;border-radius:11px;border:1px solid rgba(140,210,255,.4);background:#123452;color:#eaf7ff;font-weight:800;cursor:pointer}
+body.light #sidebarCloseBtn{background:#e8f3fd;color:#0b2c4d;border-color:#9fc6e8}
+@media(max-width:760px){
+  .brand-text strong{font-size:16px!important;white-space:nowrap}
+  .top-actions{gap:6px!important}
+  .topbar{padding:8px 10px!important}
+}
+</style>
+<script id="v51-menu-destrava-js">
+(function(){
+  'use strict';
+  function closeAll(){
+    var sb=document.getElementById('sidebar');
+    if(sb)sb.classList.remove('open');
+    document.body.classList.remove('sidebar-open');
+    var a11y=document.getElementById('accessibilityPanel');
+    if(a11y){a11y.classList.remove('open');a11y.setAttribute('aria-hidden','true');}
+    var bd=document.querySelector('.a11y-backdrop'); if(bd)bd.remove();
+  }
+  function init(){
+    if(!document.getElementById('sidebarScrim')){
+      var scrim=document.createElement('div'); scrim.id='sidebarScrim';
+      scrim.setAttribute('aria-hidden','true');
+      scrim.addEventListener('click',closeAll);
+      scrim.addEventListener('pointerdown',closeAll);
+      document.body.appendChild(scrim);
+    }
+    var sb=document.getElementById('sidebar');
+    if(sb && !document.getElementById('sidebarCloseBtn')){
+      var btn=document.createElement('button');
+      btn.id='sidebarCloseBtn'; btn.type='button'; btn.textContent='✕ Fechar menu';
+      btn.setAttribute('aria-label','Fechar menu');
+      btn.addEventListener('click',closeAll);
+      sb.insertBefore(btn,sb.firstChild);
+    }
+    /* Ao liberar o acesso por código, nenhuma camada pode ficar aberta. */
+    var unlock=document.getElementById('unlockAccessBtn');
+    if(unlock)unlock.addEventListener('click',function(){setTimeout(closeAll,250);setTimeout(closeAll,700);});
+    closeAll();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+  window.addEventListener('pageshow',closeAll);
+  document.addEventListener('pointerdown',function(e){
+    var sb=document.getElementById('sidebar');
+    if(sb&&sb.classList.contains('open')){
+      var menu=document.getElementById('menuBtn');
+      if(!sb.contains(e.target)&&!(menu&&menu.contains(e.target)))closeAll();
+    }
+  },true);
+})();
+</script>
 </body>
 
 </html>
