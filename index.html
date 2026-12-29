@@ -1289,6 +1289,8 @@ dialog:not([open]){display:none!important}
             <a id="planosComprarBtn2" class="primary planos-comprar" href="#" target="_blank" rel="noopener">SEEDF 2027 Completo — R$ 147 / 180 dias</a>
             <button id="planosVerificarBtn" class="secondary" type="button">Já comprei: verificar minha licença</button>
             <button id="planosAbrirBtn" class="ghost" type="button">Ver planos</button>
+            <button id="planosTestarAlunoBtn" class="ghost" type="button" hidden>Testar como aluno (sair da administração neste aparelho)</button>
+            <button id="planosVoltarAdminBtn" class="ghost" type="button" hidden>Voltar à administração</button>
           </div>
           <p class="plano-nota">A licença fica no e-mail da compra: entre em <strong>Login e nuvem</strong> com esse e-mail. Dúvidas: <a href="mailto:contato@limavirtual.com.br">contato@limavirtual.com.br</a></p>
         </article>
@@ -1572,17 +1574,17 @@ dialog:not([open]){display:none!important}
       <section class="view" id="questoes">
         <div class="page-head">
           <div><span class="eyebrow">PRÁTICA DELIBERADA</span><h1>Questões prontas</h1><p><strong>Banco autoral de 1.808 núcleos reais</strong> (808 da trilha SEEDF 2027 + 1.000 do acervo geral). As questões de múltipla escolha são <strong>variantes geradas</strong> desses núcleos — não são questões distintas de banca. O treino no formato da prova é o Certo/Errado Quadrix da visão SEEDF 2027.</p></div>
-          <div class="q-bank-chip"><b id="qBankTotal">0</b><span>questões disponíveis neste acesso</span></div>
+          <div class="q-bank-chip"><b id="qBankTotal">carregando…</b><span id="qBankTotalLabel">carregando o banco de questões</span></div>
         </div>
-        <div class="qa-banner"><div><b>Camada de qualidade — 1.808 núcleos autorais</b><small> Variantes geradas por núcleo, com validação estrutural; itens incoerentes, vazios ou duplicados são descartados automaticamente.</small></div><span id="qaStatus" class="quality-seal">QA ativo</span></div>
+        <div class="qa-banner"><div><b>Camada de qualidade — 1.808 núcleos autorais</b><small> Variantes geradas por núcleo, com validação estrutural; itens incoerentes, vazios ou duplicados são descartados automaticamente.</small></div><span id="qaStatus" class="quality-seal">QA ativo • 1.808 núcleos autorais</span></div>
         
 <div class="qa-banner" style="margin-top:-4px">
-  <div><b>Distribuição do banco</b><small> 100 itens por núcleo conceitual: múltipla escolha direta, comparação, aplicação e certo/errado, com controle de duplicidade e reposição apenas quando um item não passa pelo filtro estrutural.</small></div>
-  <span class="quality-seal" id="questionTierSeal">limite do acesso</span>
+  <div><b>Distribuição do banco</b><small> Variantes de múltipla escolha geradas a partir de cada núcleo conceitual (direta, comparação, aplicação e certo/errado), com controle de duplicidade. Variantes não são questões distintas de banca nem medida do seu acesso: o que vale é o seu plano, ao lado.</small></div>
+  <span class="quality-seal" id="questionTierSeal">seu acesso</span>
 </div>
 
         <div class="bank-quality-row">
-          <div><span>Limite deste acesso</span><b id="questionAccessLimit">—</b></div>
+          <div><span>Seu acesso</span><b id="questionAccessLimit">—</b></div>
           <div><span>Núcleos conceituais</span><b>1.808</b></div>
           <div><span>Controle</span><b>QA + deduplicação</b></div>
           <div><span>Natureza</span><b>Questões autorais</b></div>
@@ -3382,8 +3384,8 @@ function filteredQuestions(subject=$('#qSubject').value,diff=$('#qDifficulty').v
 let qSession=[],qSessionIndex=0;
 function refreshQuestionStats(){
   const bank=allQuestions(),a=state.answers,hits=a.filter(x=>x.correct).length,rev=a.filter(x=>!x.correct||x.confidence<3).length;
-  $('#qBankTotal').textContent=bank.length.toLocaleString('pt-BR');$('#qSolved').textContent=a.length.toLocaleString('pt-BR');$('#qHits').textContent=hits.toLocaleString('pt-BR');$('#qAccuracy').textContent=a.length?Math.round(hits/a.length*100)+'%':'0%';$('#qToReview').textContent=rev.toLocaleString('pt-BR');
-  const qa=$('#qaStatus');if(qa){const ref=bank.filter(q=>q.sourceLevel==='reference').length;qa.textContent=`QA ativo • ${bank.length.toLocaleString('pt-BR')} válidas`;qa.title=`${ref.toLocaleString('pt-BR')} questões com referência normativa/legal indicada na base`}
+  if(window.__ctUpdateAccessSurfaces)window.__ctUpdateAccessSurfaces();$('#qSolved').textContent=a.length.toLocaleString('pt-BR');$('#qHits').textContent=hits.toLocaleString('pt-BR');$('#qAccuracy').textContent=a.length?Math.round(hits/a.length*100)+'%':'0%';$('#qToReview').textContent=rev.toLocaleString('pt-BR');
+  const qa=$('#qaStatus');if(qa){const ref=bank.filter(q=>q.sourceLevel==='reference').length;qa.textContent='QA ativo • 1.808 núcleos autorais';qa.title=`${ref.toLocaleString('pt-BR')} questões com referência normativa/legal indicada na base`}
 }
 function rebuildQuestionSession(reset=true){qSession=filteredQuestions();if(reset)qSessionIndex=0;if(qSessionIndex>=qSession.length)qSessionIndex=Math.max(0,qSession.length-1);loadQuestionAt(qSessionIndex)}
 function loadQuestionAt(i){
@@ -5314,7 +5316,7 @@ body.sidebar-open #sidebarScrim{pointer-events:auto}
     var titulo=$('planosTitulo'), status=$('planosStatus'), gateStatus=$('planosGateStatus');
     var msg='';
     if(next==='ADMIN'){ if(titulo)titulo.textContent='Administração';
-      msg='Acesso de administração ativo neste aparelho (uso interno). A licença de venda não é necessária aqui.'; }
+      msg='Acesso de administração ativo (uso interno). Todos os recursos liberados; não é plano de venda.'; }
     else if(next==='COMPLETO'){ if(titulo)titulo.textContent='SEEDF 2027 Completo';
       msg='Licença ativa'+(licInfo&&licInfo.email?' para '+licInfo.email:'')+', válida até '+fmtDate(access.expiresAt)+'. Banco completo, simulado de 120 itens e discursiva liberados.'; }
     else if(next==='EXPIRADO'){ if(titulo)titulo.textContent='Licença expirada';
@@ -5328,7 +5330,7 @@ body.sidebar-open #sidebarScrim{pointer-events:auto}
       ? 'Licença: SEEDF 2027 Completo, válida até '+fmtDate(access.expiresAt)+'.'
       : next==='EXPIRADO'
       ? 'Licença: expirada'+(access.expiresAt?' em '+fmtDate(access.expiresAt):'')+'. Renove por R$ 147 / 180 dias.'
-      : next==='ADMIN' ? 'Acesso de administração ativo neste aparelho.'
+      : next==='ADMIN' ? 'Acesso de administração ativo.'
       : 'Licença: demonstração gratuita.';
     var buy=$('planosComprarBtn2');
     if(buy)buy.textContent = next==='EXPIRADO' ? 'Renovar — R$ 147 / 180 dias'
@@ -5439,6 +5441,26 @@ body.sidebar-open #sidebarScrim{pointer-events:auto}
       if(!r.ok)throw new Error('HTTP '+r.status);
       var data=await r.json();
       lastCheck=Date.now(); lastToken=sess.access_token;
+      if(data&&data.status==='admin'){
+        var suprimido=false;
+        try{suprimido=localStorage.getItem('ct_testar_como_aluno')==='1'}catch(e){}
+        if(!suprimido){applyState('ADMIN');if(force)toastPlanos('Acesso de administração ativo.');return}
+        /* testando como aluno: vale a licença real desse e-mail */
+        if(data.license_status==='active'&&data.license_expires_at){
+          var expA=Date.parse(data.license_expires_at);
+          try{localStorage.setItem(LIC_KEY,JSON.stringify({email:data.email||'',plan:'seedf2027-completo',expiresAt:expA,checkedAt:Date.now()}))}catch(e){}
+          applyState('COMPLETO',{email:data.email||'',expiresAt:expA});
+        }else if(data.license_status==='expired'||data.license_status==='suspended'){
+          var expB=data.license_expires_at?Date.parse(data.license_expires_at):0;
+          try{localStorage.setItem(LIC_KEY,JSON.stringify({email:data.email||'',plan:'seedf2027-completo',expiresAt:expB,checkedAt:Date.now()}))}catch(e){}
+          applyState('EXPIRADO',{email:data.email||'',expiresAt:expB});
+        }else{
+          try{localStorage.removeItem(LIC_KEY)}catch(e){}
+          applyState('DEMO');
+        }
+        if(force)toastPlanos('Testando como aluno, sem a administração.');
+        return;
+      }
       if(isAdmin()){applyState('ADMIN');return}
       if(data&&data.status==='active'&&data.expires_at){
         var exp=Date.parse(data.expires_at);
@@ -5526,7 +5548,7 @@ function parseParts(parts){
 }
 function load(){
   var sc=document.createElement('script');
-  sc.src='banco.js?v=56';sc.async=true;
+  sc.src='banco.js?v=58';sc.async=true;
   sc.onload=function(){parseParts(window.__CT_BANK_PARTS__||[])};
   sc.onerror=function(){
     tries++;
@@ -5555,6 +5577,263 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #planosPanel .button-row{flex-wrap:wrap;gap:10px}
 @media(max-width:760px){.planos-cards{grid-template-columns:1fr}}
 </style>
+
+<script id="v58-liberacao">
+/* ===== v58: liberação honesta + testar como aluno + senha/Google =====
+   - Nenhuma contagem de variantes como se fosse plano: as superfícies
+     mostram Demonstração / Completo até <data> / Administração.
+   - "Testar como aluno" limpa SÓ a sessão de administração local.
+   - Esqueci minha senha e Entrar com Google via Supabase Auth do
+     projeto compartilhado; licença conferida pelo e-mail da conta. */
+(function(){
+  'use strict';
+  var SB='https://piagfpnjiwpngbikkkfp.supabase.co';
+  var PUB='sb_publishable_G7GV4Yox1KkbjZtjnYxFAQ_kzo9V05a';
+  var ADM_KEY='ct_v40_access', CLOUD_KEY='lv-cloud-auth-concursoria';
+  var REDIRECT='https://concursoria.limavirtual.com.br/';
+
+  function $(id){return document.getElementById(id)}
+  function readJSON(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+  function fmtDate(ms){try{return new Date(ms).toLocaleDateString('pt-BR')}catch(e){return ''}}
+  function isAdmin(){
+    var a=readJSON(ADM_KEY);
+    return !!(a&&['BASIC','PRO','PREMIUM'].indexOf(String(a.planId||'').toUpperCase())>=0
+              &&Number(a.expiresAt||0)>Date.now());
+  }
+  function access(){return window.CONCURSORIA_ACCESS||{id:'DEMO',label:'Demonstração gratuita',expiresAt:0}}
+  function bankReady(){try{return !!(window.__ctBankReady&&window.__ctBankReady())}catch(e){return false}}
+
+  /* --- superfícies de acesso: estado honesto, sem número de variante --- */
+  function updateAccessSurfaces(){
+    if(isAdmin()){try{localStorage.removeItem('ct_testar_como_aluno')}catch(e){}}
+    var a=access(), chip=$('qBankTotal'), label=$('qBankTotalLabel');
+    if(chip&&label){
+      if(!bankReady()){
+        chip.textContent='carregando…';
+        label.textContent='carregando o banco de questões';
+      }else if(a.id==='COMPLETO'){
+        chip.textContent='Completo';
+        label.textContent='SEEDF 2027 Completo • válido até '+fmtDate(a.expiresAt);
+      }else if(a.id==='ADMIN'){
+        chip.textContent='Administração';
+        label.textContent='acesso de administração neste aparelho';
+      }else if(a.id==='EXPIRADO'){
+        chip.textContent='Expirada';
+        label.textContent='licença expirada • demonstração ativa';
+      }else{
+        chip.textContent='Demonstração';
+        label.textContent='demonstração gratuita • amostra limitada';
+      }
+    }
+    var seal=$('questionTierSeal');
+    if(seal)seal.textContent=a.id==='COMPLETO'?'SEEDF 2027 Completo até '+fmtDate(a.expiresAt)
+      :a.id==='ADMIN'?'Acesso de administração'
+      :a.id==='EXPIRADO'?'Licença expirada':'Demonstração gratuita';
+    var lim=$('questionAccessLimit');
+    if(lim)lim.textContent=a.id==='COMPLETO'?'banco completo (1.808 núcleos) até '+fmtDate(a.expiresAt)
+      :a.id==='ADMIN'?'banco completo (1.808 núcleos) — administração'
+      :'amostra da demonstração';
+    var qa=$('qaStatus');
+    if(qa&&qa.textContent.indexOf('válidas')>=0)qa.textContent='QA ativo • 1.808 núcleos autorais';
+    var tb=$('planosTestarAlunoBtn'); if(tb)tb.hidden=!isAdmin();
+    var cb=$('lv-cloud-test-student'); if(cb)cb.hidden=!isAdmin();
+    var vb=$('planosVoltarAdminBtn');
+    if(vb){var sup=false;try{sup=localStorage.getItem('ct_testar_como_aluno')==='1'}catch(e){}
+      vb.hidden=!(sup&&!isAdmin());}
+  }
+  window.__ctUpdateAccessSurfaces=updateAccessSurfaces;
+
+  /* --- testar como aluno: limpa só a administração local --- */
+  function testarComoAluno(){
+    if(!confirm('Sair da administração neste aparelho e testar como aluno?\n\n'
+      +'Isso apaga só o código de administração guardado aqui. Seu progresso, '
+      +'sua conta e sua licença não são apagados. Para voltar, digite o código '
+      +'de novo em Planos → Acesso de administração.'))return;
+    try{localStorage.removeItem(ADM_KEY)}catch(e){}
+    try{localStorage.setItem('ct_testar_como_aluno','1')}catch(e){}
+    try{sessionStorage.setItem('ct_testando_como_aluno','1')}catch(e){}
+    location.reload();
+  }
+  window.ctTestarComoAluno=testarComoAluno;
+  function voltarAdmin(){
+    try{localStorage.removeItem('ct_testar_como_aluno')}catch(e){}
+    location.reload();
+  }
+  window.ctVoltarAdmin=voltarAdmin;
+
+  /* --- retorno de link de e-mail / Google (hash do Supabase Auth) --- */
+  var recoveryToken=null;
+  (function captureAuthHash(){
+    try{
+      if(!location.hash||location.hash.indexOf('access_token=')<0)return;
+      var params=new URLSearchParams(location.hash.slice(1));
+      var token=params.get('access_token'); if(!token)return;
+      var type=params.get('type')||'';
+      if(type==='recovery'){recoveryToken=token;}
+      var sess={access_token:token,refresh_token:params.get('refresh_token')||'',
+        token_type:params.get('token_type')||'bearer',
+        expires_in:Number(params.get('expires_in')||3600),
+        expires_at:Math.floor(Date.now()/1000)+Number(params.get('expires_in')||3600)};
+      try{localStorage.setItem(CLOUD_KEY,JSON.stringify(sess))}catch(e){}
+      try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+      try{sessionStorage.setItem('ct_auth_return',type||'login')}catch(e){}
+    }catch(e){}
+  })();
+
+  function cloudMsg(texto,fail){
+    var n=$('lv-cloud-message');
+    if(n){n.textContent=texto;n.style.color=fail?'#dc2626':'#2563eb';}
+  }
+  function openCloud(){
+    var d=$('lv-cloud-dialog'); if(d)d.classList.add('lv-active');
+  }
+  function emailValido(e){return /^\S+@\S+\.\S+$/.test(e||'')}
+
+  async function esqueciSenha(){
+    var input=$('lv-cloud-email');
+    var email=input?input.value.trim().toLowerCase():'';
+    if(!emailValido(email)){
+      cloudMsg('Digite seu e-mail no campo acima e toque de novo em “Esqueci minha senha”.',true);
+      if(input)input.focus();
+      return;
+    }
+    var btn=$('lv-cloud-forgot'); if(btn)btn.disabled=true;
+    cloudMsg('Enviando o e-mail de recuperação…');
+    try{
+      var r=await fetch(SB+'/auth/v1/recover?redirect_to='+encodeURIComponent(REDIRECT),{
+        method:'POST',headers:{'apikey':PUB,'Content-Type':'application/json'},
+        body:JSON.stringify({email:email}),cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      cloudMsg('Confira seu e-mail: enviamos um link para você criar uma nova senha. '
+        +'Se não chegar em alguns minutos, olhe a caixa de spam e confira se o e-mail é o mesmo da compra.');
+    }catch(e){
+      cloudMsg('Não consegui enviar agora. Confira a conexão e tente de novo; se persistir, fale com contato@limavirtual.com.br.',true);
+    }finally{if(btn)btn.disabled=false}
+  }
+
+  async function entrarComGoogle(){
+    var btn=$('lv-cloud-google'); if(btn)btn.disabled=true;
+    cloudMsg('Abrindo o login com Google…');
+    try{
+      var r=await fetch(SB+'/auth/v1/settings',{headers:{'apikey':PUB},cache:'no-store'});
+      var data=r.ok?await r.json():null;
+      if(data&&data.external&&data.external.google===false){
+        cloudMsg('Entrar com Google ainda não está ativado neste sistema. '
+          +'Entre com e-mail e senha — use o mesmo e-mail da compra.',true);
+        if(btn)btn.disabled=false;
+        return;
+      }
+    }catch(e){/* sem confirmar, tenta o fluxo mesmo assim */}
+    location.href=SB+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(REDIRECT);
+  }
+
+  async function definirNovaSenha(){
+    var input=$('lv-cloud-new-password');
+    var senha=input?input.value:'';
+    if(!recoveryToken){cloudMsg('Este link de recuperação não é mais válido. Toque em “Esqueci minha senha” para receber outro.',true);return}
+    if(senha.length<6){cloudMsg('A nova senha precisa ter pelo menos 6 caracteres.',true);return}
+    var btn=$('lv-cloud-set-password'); if(btn)btn.disabled=true;
+    try{
+      var r=await fetch(SB+'/auth/v1/user',{
+        method:'PUT',
+        headers:{'apikey':PUB,'Authorization':'Bearer '+recoveryToken,'Content-Type':'application/json'},
+        body:JSON.stringify({password:senha}),cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      recoveryToken=null;
+      var box=$('lv-cloud-recovery'); if(box)box.hidden=true;
+      cloudMsg('Senha nova definida. Você já está conectado; conferindo sua licença…');
+      if(window.ctCheckLicense)window.ctCheckLicense();
+    }catch(e){
+      cloudMsg('Não consegui definir a nova senha. O link pode ter vencido: toque em “Esqueci minha senha” para receber outro.',true);
+    }finally{if(btn)btn.disabled=false; if(input)input.value='';}
+  }
+
+  /* --- injeta os botões novos no diálogo Minha conta --- */
+  function injectCloudButtons(){
+    var buttons=$('lv-cloud-buttons');
+    if(!buttons||$('lv-cloud-google'))return false;
+    var google=document.createElement('button');
+    google.id='lv-cloud-google'; google.type='button';
+    google.textContent='Entrar com Google';
+    google.onclick=entrarComGoogle;
+    var forgot=document.createElement('button');
+    forgot.id='lv-cloud-forgot'; forgot.type='button';
+    forgot.textContent='Esqueci minha senha';
+    forgot.onclick=esqueciSenha;
+    var testar=document.createElement('button');
+    testar.id='lv-cloud-test-student'; testar.type='button';
+    testar.textContent='Testar como aluno (sair da administração)';
+    testar.hidden=!isAdmin();
+    testar.onclick=testarComoAluno;
+    buttons.appendChild(google);
+    buttons.appendChild(forgot);
+    buttons.appendChild(testar);
+    /* formulário de nova senha (link de recuperação) */
+    var panel=$('lv-cloud-panel');
+    if(panel&&!$('lv-cloud-recovery')){
+      var box=document.createElement('div');
+      box.id='lv-cloud-recovery'; box.hidden=!recoveryToken;
+      box.innerHTML='<p><b>Defina sua nova senha</b></p>'
+        +'<label for="lv-cloud-new-password">Nova senha</label>'
+        +'<input id="lv-cloud-new-password" type="password" autocomplete="new-password" '
+        +'minlength="6" placeholder="Nova senha (mínimo 6 caracteres)">'
+        +'<div id="lv-cloud-recovery-buttons" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">'
+        +'<button id="lv-cloud-set-password" class="lv-main" type="button">Salvar nova senha</button></div>';
+      var msgEl=$('lv-cloud-message');
+      if(msgEl&&msgEl.parentNode===panel)panel.insertBefore(box,msgEl);
+      else panel.appendChild(box);
+      $('lv-cloud-set-password').onclick=definirNovaSenha;
+    }
+    return true;
+  }
+
+  function wire(){
+    var tb=$('planosTestarAlunoBtn'); if(tb)tb.onclick=testarComoAluno;
+    var vb=$('planosVoltarAdminBtn'); if(vb)vb.onclick=voltarAdmin;
+    injectCloudButtons();
+    updateAccessSurfaces();
+    var tries=0;
+    var iv=setInterval(function(){
+      updateAccessSurfaces();
+      if(injectCloudButtons())updateAccessSurfaces();
+      if(++tries>=30)clearInterval(iv);
+    },1000);
+    document.addEventListener('ct-bank-ready',updateAccessSurfaces);
+    window.addEventListener('pageshow',updateAccessSurfaces);
+    window.addEventListener('focus',updateAccessSurfaces);
+    /* retorno de login/recuperação: abre a conta e confere a licença */
+    var ret=null;
+    try{ret=sessionStorage.getItem('ct_auth_return');sessionStorage.removeItem('ct_auth_return')}catch(e){}
+    if(ret){
+      setTimeout(function(){
+        openCloud();
+        if(ret==='recovery')cloudMsg('Defina sua nova senha abaixo para concluir a recuperação.');
+        else{
+          cloudMsg('Login concluído. Conferindo sua licença pelo e-mail da conta…');
+          if(window.ctCheckLicense)window.ctCheckLicense();
+        }
+        updateAccessSurfaces();
+      },600);
+    }
+    var testando=false;
+    try{testando=sessionStorage.getItem('ct_testando_como_aluno')==='1';
+        sessionStorage.removeItem('ct_testando_como_aluno')}catch(e){}
+    if(testando){
+      setTimeout(function(){
+        var a=access();
+        var texto=a.id==='COMPLETO'
+          ?'Testando como aluno: licença ativa até '+fmtDate(a.expiresAt)+'.'
+          :'Testando como aluno: você está na demonstração gratuita. Entre em “Login e nuvem” com o e-mail da compra para liberar o plano completo.';
+        try{if(typeof toast==='function')toast(texto)}catch(e){}
+        var st=$('planosStatus'); if(st)st.textContent=texto;
+        updateAccessSurfaces();
+      },600);
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire,{once:true});
+  else wire();
+})();
+</script>
 </body>
 
 </html>
