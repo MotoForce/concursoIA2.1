@@ -66,6 +66,12 @@ Deno.serve(async (req: Request) => {
     return json({ error: "invalid_token" }, 401);
   }
 
+  // Evento de teste da Kiwify (johndoe@example.com) não cria licença.
+  const rawEmail = pick(payload, ["Customer.email", "customer.email", "email", "buyer.email"]).toLowerCase();
+  if (rawEmail.endsWith("@example.com") || payload?.test === true || payload?.is_test === true) {
+    return json({ ok: true, ignored: "test_event" });
+  }
+
   const email = pick(payload, [
     "Customer.email",
     "customer.email",
