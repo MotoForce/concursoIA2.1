@@ -18,20 +18,7 @@
 </style>
   <title>ConcursorIA Tech V3.0 — SEEDF 2027</title>
 
-<script>
-(async function(){
-  try{
-    if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      for (const r of regs) await r.unregister();
-    }
-    if ('caches' in window) {
-      const keys = await caches.keys();
-      for (const k of keys) await caches.delete(k);
-    }
-  }catch(e){}
-})();
-</script>
+<!-- SW: atualização controlada pelo registro abaixo + sw.js v54 (rede primeiro). -->
 
 
 <style>
@@ -851,7 +838,7 @@ body.teacher-speaking #virtualTeacherBtn{box-shadow:0 0 0 2px rgba(65,218,255,.1
 <link rel="icon" type="image/png" href="./icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>
-if("serviceWorker" in navigator && window.isSecureContext){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(err=>console.warn("PWA:",err)));}
+if("serviceWorker" in navigator && window.isSecureContext){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).then(r=>r.update()).catch(err=>console.warn("PWA:",err)));}
 </script>
 
 <style id="v30-seedf-css">
@@ -5139,6 +5126,128 @@ body.light #sidebarCloseBtn{background:#e8f3fd;color:#0b2c4d;border-color:#9fc6e
   .victory-art img,.real-people-art img{max-width:100%!important;height:auto!important}
 }
 </style>
+
+<style id="v54-topo-overlays">
+/* Topo no celular sem embolar: logo + ícones cabem em 360px.
+   Nome da marca sai em largura pequena; Instalar vira ícone. */
+@media(max-width:760px){
+  .topbar{flex-wrap:nowrap!important;gap:6px!important;padding:8px!important;min-height:60px!important}
+  .brand-wrap{flex:0 0 auto!important;gap:0!important}
+  .brand-text{display:none!important}
+  .brand-mark{width:40px!important;height:40px!important;flex:0 0 40px!important}
+  .top-actions{margin-left:auto!important;gap:6px!important;flex:0 0 auto!important}
+  .top-actions .status-pill{display:none!important}
+  #menuBtn,#accessibilityBtn,#virtualTeacherBtn,#themeBtn{
+    width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+    padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+  #accessibilityBtn span,#virtualTeacherBtn span{display:none!important}
+  #installBtn{width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;
+    font-size:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+  #installBtn[hidden]{display:none!important}
+  #installBtn::before{content:"⬇";font-size:17px;line-height:1}
+}
+/* Overlays coerentes: fechado = invisível e sem capturar toque. */
+#a11yBackdrop[hidden]{display:none!important}
+.a11y-panel:not(.open){pointer-events:none!important;visibility:hidden!important}
+.teacher-panel:not(.open){display:none!important}
+#lv-cloud-dialog:not(.lv-active){display:none!important}
+dialog:not([open]){display:none!important}
+#sidebarScrim{pointer-events:none}
+body.sidebar-open #sidebarScrim{pointer-events:auto}
+@media(max-width:980px){
+  .sidebar:not(.open){pointer-events:none!important;visibility:hidden!important}
+  .sidebar.open{pointer-events:auto!important;visibility:visible!important}
+}
+</style>
+<script id="v54-acesso-garantido">
+/* Acesso garantido por construção (substitui a lógica da v52):
+   - sessão válida  -> plano reaplicado SEMPRE (selo, resumo, limite), portão escondido;
+   - sem sessão     -> portão do código FORÇADO visível e utilizável (inline !important),
+                       camadas fechadas, nenhum caminho deixa home + "Bloqueado 0" sem portão.
+   Roda já na carga, em intervalos curtos e quando gate/resumo mudam. */
+(function(){
+  'use strict';
+  var KEY='ct_v40_access';
+  var PLANS={BASIC:{label:'Básico',limit:10000},PRO:{label:'Pro',limit:50000},PREMIUM:{label:'Premium',limit:100000}};
+  function readSession(){
+    var raw=null;
+    try{raw=localStorage.getItem(KEY);}catch(e){return null;}
+    if(!raw)return null;
+    var s=null;
+    try{s=JSON.parse(raw);}catch(e){return null;}
+    if(!s)return null;
+    var planId=String(s.planId||s.id||'').toUpperCase();
+    if(!PLANS[planId])return null;
+    var exp=Number(s.expiresAt||0);
+    if(exp&&exp<=Date.now())return null; /* expirada de verdade: pede código */
+    if(!exp){ /* sessão legada sem validade: renova em vez de travar o dono */
+      exp=Date.now()+24*60*60*1000;
+      try{localStorage.setItem(KEY,JSON.stringify({planId:planId,planLabel:PLANS[planId].label,questionLimit:PLANS[planId].limit,createdAt:Date.now(),expiresAt:exp}));}catch(e){}
+    }
+    return {planId:planId,label:s.planLabel||PLANS[planId].label,
+      limit:Number(s.questionLimit)||PLANS[planId].limit,expiresAt:exp};
+  }
+  function setText(id,txt){var el=document.getElementById(id);if(el&&el.textContent!==txt)el.textContent=txt;}
+  function closeLayers(){
+    var sb=document.getElementById('sidebar'); if(sb)sb.classList.remove('open');
+    document.body.classList.remove('sidebar-open');
+    var a11y=document.getElementById('accessibilityPanel');
+    if(a11y){a11y.classList.remove('open');a11y.setAttribute('aria-hidden','true');}
+    var bd=document.getElementById('a11yBackdrop'); if(bd)bd.hidden=true;
+    var tp=document.getElementById('virtualTeacherPanel');
+    if(tp){tp.classList.remove('open');tp.setAttribute('aria-hidden','true');}
+    var cloud=document.getElementById('lv-cloud-dialog');
+    if(cloud)cloud.classList.remove('lv-active');
+  }
+  function heal(){
+    var gate=document.getElementById('accessGate');
+    if(!gate)return;
+    var session=readSession();
+    if(session){
+      window.CONCURSORIA_ACCESS={id:session.planId,label:session.label,
+        questionLimit:session.limit,expiresAt:session.expiresAt};
+      document.documentElement.dataset.accessLevel=session.planId.toLowerCase();
+      setText('accessPlanBadge',session.label+' • '+session.limit.toLocaleString('pt-BR')+' questões');
+      setText('accessLevelSummary','Acesso '+session.label+' • limite de '+session.limit.toLocaleString('pt-BR')+' questões');
+      setText('questionAccessLimit',session.limit.toLocaleString('pt-BR')+' itens');
+      setText('questionTierSeal',session.label+' • '+session.limit.toLocaleString('pt-BR'));
+      if(!gate.classList.contains('hidden'))gate.classList.add('hidden');
+      if(gate.style.display!=='none')gate.style.setProperty('display','none','important');
+      gate.setAttribute('aria-hidden','true');
+      document.body.classList.remove('access-locked');
+    }else{
+      window.CONCURSORIA_ACCESS={id:'LOCKED',label:'Bloqueado',questionLimit:0,expiresAt:0};
+      gate.classList.remove('hidden');
+      gate.removeAttribute('aria-hidden');
+      [['display','flex'],['visibility','visible'],['opacity','1'],['pointer-events','auto'],['z-index','9999']].forEach(function(kv){
+        if(gate.style.getPropertyValue(kv[0])!==kv[1])gate.style.setProperty(kv[0],kv[1],'important');
+      });
+      document.body.classList.add('access-locked');
+      closeLayers();
+      var input=document.getElementById('accessTokenInput');
+      var btn=document.getElementById('unlockAccessBtn');
+      if(input)input.disabled=false;
+      if(btn)btn.disabled=false;
+    }
+  }
+  heal();
+  var tries=0;
+  var timer=setInterval(function(){heal();if(++tries>=60)clearInterval(timer);},500);
+  window.addEventListener('pageshow',heal);
+  window.addEventListener('focus',heal);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)heal();});
+  document.addEventListener('DOMContentLoaded',heal);
+  try{
+    var gate=document.getElementById('accessGate');
+    var sum=document.getElementById('accessLevelSummary');
+    var obs=new MutationObserver(function(){heal();});
+    if(gate)obs.observe(gate,{attributes:true,attributeFilter:['class','style']});
+    if(sum)obs.observe(sum,{childList:true,characterData:true,subtree:true});
+  }catch(e){}
+  var install=document.getElementById('installBtn');
+  if(install){install.setAttribute('aria-label','Instalar aplicativo');install.title='Instalar aplicativo';}
+})();
+</script>
 </body>
 
 </html>
