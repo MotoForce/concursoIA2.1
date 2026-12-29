@@ -930,24 +930,21 @@ dialog:not([open]){display:none!important}
 }
 </style>
 <script id="v55-sessao-cedo">
-/* Lê a sessão salva ANTES de o body ser pintado: com sessão válida o portão
-   nasce escondido (classe no html); sem sessão, o portão já nasce em coluna. */
+/* v57: lê o estado comercial ANTES da pintura. Demonstração, licença ou
+   administração entram direto na tela inicial — portão nunca pisca. */
 (function(){
   'use strict';
-  var PLANS={BASIC:{label:'Básico',limit:10000},PRO:{label:'Pro',limit:50000},PREMIUM:{label:'Premium',limit:100000}};
   try{
-    var raw=localStorage.getItem('ct_v40_access');
-    if(raw){
-      var sess=JSON.parse(raw);
-      var planId=sess?String(sess.planId||sess.id||'').toUpperCase():'';
-      var exp=sess?Number(sess.expiresAt||0):0;
-      if(PLANS[planId]&&(!exp||exp>Date.now())){
-        document.documentElement.classList.add('ct-session-valid');
-        document.documentElement.dataset.accessLevel=planId.toLowerCase();
-        window.CONCURSORIA_ACCESS={id:planId,label:sess.planLabel||PLANS[planId].label,
-          questionLimit:Number(sess.questionLimit)||PLANS[planId].limit,expiresAt:exp};
-      }
-    }
+    var now=Date.now(), access={id:'DEMO',label:'Demonstração gratuita',questionLimit:60,expiresAt:0};
+    var lic=null; try{lic=JSON.parse(localStorage.getItem('ct_license')||'null')}catch(e){}
+    if(lic&&Number(lic.expiresAt||0)>now)
+      access={id:'COMPLETO',label:'SEEDF 2027 Completo',questionLimit:100000,expiresAt:Number(lic.expiresAt)};
+    var adm=null; try{adm=JSON.parse(localStorage.getItem('ct_v40_access')||'null')}catch(e){}
+    if(adm&&['BASIC','PRO','PREMIUM'].indexOf(String(adm.planId||'').toUpperCase())>=0&&Number(adm.expiresAt||0)>now)
+      access={id:'ADMIN',label:'Administração',questionLimit:100000,expiresAt:Number(adm.expiresAt)};
+    document.documentElement.classList.add('ct-session-valid');
+    document.documentElement.dataset.accessLevel=access.id.toLowerCase();
+    window.CONCURSORIA_ACCESS=access;
     if(localStorage.getItem('ct_light')==='true')document.documentElement.classList.add('ct-light-cedo');
   }catch(e){}
 })();
@@ -971,29 +968,55 @@ dialog:not([open]){display:none!important}
         </div>
       </div>
       <div class="access-form">
-        <span class="eyebrow">ACESSO AO AMBIENTE</span>
-        <h2>Entre com seu código</h2>
-        <p>Informe seu código de acesso autorizado para liberar o ambiente.</p>
+        <span class="eyebrow">PLANOS • SEEDF 2027</span>
+        <h2>Demonstração gratuita ou plano completo</h2>
+        <p><strong>808 núcleos autorais do edital</strong> (de 1.808 no banco total), treino Certo/Errado estilo Quadrix, simulado de 120 itens e discursiva. As questões de múltipla escolha são <strong>variantes geradas</strong> dos núcleos — não são questões distintas de banca.</p>
+        <div class="planos-cards">
+          <article class="plano-card">
+            <h3>Demonstração gratuita</h3>
+            <p class="plano-preco">R$ 0</p>
+            <ul>
+              <li>Trilha SEEDF 2027 e mapa do edital visíveis</li>
+              <li>1 treino curto Certo/Errado (20 itens) por área da prova</li>
+              <li>1 proposta de discursiva para conhecer o formato</li>
+              <li>Sem simulado completo, sem banco completo</li>
+            </ul>
+            <button id="planosDemoBtn" class="secondary" type="button">Entrar na demonstração</button>
+          </article>
+          <article class="plano-card plano-destaque">
+            <h3>SEEDF 2027 Completo</h3>
+            <p class="plano-preco">R$ 147 <small>/ 180 dias</small></p>
+            <ul>
+              <li>808 núcleos do edital + acervo de 1.000 núcleos</li>
+              <li>Simulado Quadrix 120 (30/40/50, +1/−1/0) e treinos ilimitados</li>
+              <li>Discursiva completa, flashcards, mapas e verticalizador</li>
+              <li>Licença individual no seu e-mail, conferida no servidor</li>
+            </ul>
+            <a id="planosComprarBtn" class="primary planos-comprar" href="#" target="_blank" rel="noopener">Comprar por R$ 147</a>
+            <p class="plano-nota">Comprou? Entre em <strong>Login e nuvem</strong> com o <strong>mesmo e-mail da compra</strong> e o plano libera sozinho. Suporte: <a href="mailto:contato@limavirtual.com.br">contato@limavirtual.com.br</a></p>
+          </article>
+        </div>
+        <p id="planosGateStatus" class="seedf-note" role="status" aria-live="polite"></p>
+        <button id="planosFecharBtn" class="ghost" type="button">Fechar</button>
 
-        <div class="token-panel">
+        <details class="admin-code"><summary>Acesso de administração (uso interno)</summary><div class="token-panel">
           <label for="accessTokenInput">Código de acesso
             <input id="accessTokenInput" type="password" inputmode="text" autocomplete="off" placeholder="Digite o código de acesso">
           </label>
 
           <div class="token-chip-row">
-            <span>Acesso protegido</span>
-            <span>Validação local</span>
-            <span>Ambiente de estudo</span>
+            <span>Uso interno do autor</span>
+            <span>Não é plano de venda</span>
           </div>
 
           <div class="token-actions">
-            <button id="unlockAccessBtn" class="primary" type="button">Liberar acesso</button>
+            <button id="unlockAccessBtn" class="primary" type="button">Entrar (administração)</button>
             <button id="toggleAccessToken" class="ghost" type="button">Mostrar código</button>
           </div>
 
           <div id="tokenStatus" class="token-status" role="status" aria-live="polite"></div>
           <div id="tokenSuccess" class="token-success" role="status" aria-live="polite"></div>
-        </div>
+        </div></details>
       </div>
     </div>
   </section>
@@ -1002,20 +1025,14 @@ dialog:not([open]){display:none!important}
 (function(){
   'use strict';
 
-  /*
-    V4.1 — três níveis:
-    prefixo 1 = BASIC / 10.000 questões
-    prefixo 3 = PRO / 50.000 questões
-    prefixo 5 = PREMIUM / 100.000 questões
-
-    A palavra-base aceita variações com ou sem acento/cedilha.
-    Não há qualquer dica dos códigos na interface.
-  */
+  /* v57: código = acesso de ADMINISTRAÇÃO do autor (uso interno/teste).
+     Não é plano de venda: venda é a licença por e-mail (v57-comercial).
+     Sem código e sem licença, o estado é a demonstração gratuita. */
   const ACCESS_WORDS = new Set(['aprovacao','nomeacao','posse','exercicio']);
   const ACCESS_LEVELS = {
-    '1': {id:'BASIC', label:'Básico', questionLimit:10000},
-    '3': {id:'PRO', label:'Pro', questionLimit:50000},
-    '5': {id:'PREMIUM', label:'Premium', questionLimit:100000}
+    '1': {id:'BASIC', label:'Administração', questionLimit:100000},
+    '3': {id:'PRO', label:'Administração', questionLimit:100000},
+    '5': {id:'PREMIUM', label:'Administração', questionLimit:100000}
   };
 
   const SESSION_KEY='ct_v40_access';
@@ -1099,7 +1116,7 @@ dialog:not([open]){display:none!important}
   function updateBadge(){
     const badge=el('accessPlanBadge');
     if(!badge||!window.CONCURSORIA_ACCESS)return;
-    badge.textContent=`${window.CONCURSORIA_ACCESS.label} • ${window.CONCURSORIA_ACCESS.questionLimit.toLocaleString('pt-BR')} questões`;
+    badge.textContent=window.CONCURSORIA_ACCESS.label;
   }
 
   function unlock(session){
@@ -1140,26 +1157,15 @@ dialog:not([open]){display:none!important}
     }
 
     const session=saveSession(parsed);
-    showStatus(`Acesso ${parsed.label} liberado.`,true);
+    showStatus('Acesso de administração liberado.',true);
     setTimeout(()=>unlock(session),180);
   }
 
   function init(){
-    const existing=readSession();
-    if(existing){
-      unlock(existing);
-      return;
-    }
-
-    // Sem sessão válida, usa o nível mais restritivo até autenticar.
-    window.CONCURSORIA_ACCESS={id:'LOCKED',label:'Bloqueado',questionLimit:0,expiresAt:0};
-
     const btn=el('unlockAccessBtn');
     const toggle=el('toggleAccessToken');
     const input=el('accessTokenInput');
-
     if(btn)btn.addEventListener('click',validate,{passive:false});
-
     if(toggle&&input){
       toggle.addEventListener('click',function(){
         const show=input.type==='password';
@@ -1167,17 +1173,25 @@ dialog:not([open]){display:none!important}
         toggle.textContent=show?'Ocultar código':'Mostrar código';
       });
     }
-
     if(input){
       input.addEventListener('keydown',function(e){
         if(e.key==='Enter'){e.preventDefault();validate()}
       });
-      setTimeout(()=>{try{input.focus()}catch(e){}},50);
     }
+    const existing=readSession();
+    if(existing){ unlock(existing); return; }
+    /* v57: sem código de administração, quem manda é a licença/demonstração.
+       Não rebaixa licença já reconhecida no head. */
+    if(!window.CONCURSORIA_ACCESS||window.CONCURSORIA_ACCESS.id==='LOCKED'){
+      window.CONCURSORIA_ACCESS={id:'DEMO',label:'Demonstração gratuita',questionLimit:60,expiresAt:0};
+    }
+    const gate=el('accessGate');
+    if(gate){gate.classList.add('hidden');gate.setAttribute('aria-hidden','true');}
+    document.body.classList.remove('access-locked');
   }
 
   window.getConcursorAccess=function(){
-    return window.CONCURSORIA_ACCESS||{id:'LOCKED',label:'Bloqueado',questionLimit:0,expiresAt:0};
+    return window.CONCURSORIA_ACCESS||{id:'DEMO',label:'Demonstração gratuita',questionLimit:60,expiresAt:0};
   };
 
   /* v55: o portão já está no DOM acima deste script; init imediato deixa o
@@ -1224,7 +1238,7 @@ dialog:not([open]){display:none!important}
         <button class="nav-item active" data-view="dashboard">⌂ <span>Visão geral</span></button>
         <button class="nav-item" data-view="seedf">★ <span>SEEDF 2027</span></button>
         <button class="nav-item" data-view="trilhas">◈ <span>Trilhas</span></button>
-        <button class="nav-item" data-view="aula">▣ <span>Aula Premium</span></button>
+        <button class="nav-item" data-view="aula">▣ <span>Aula guiada</span></button>
         <button class="nav-item" data-view="videoaulas">▶ <span>Videoaulas</span></button>
         <button class="nav-item" data-view="pedagogicos">✦ <span>Conhecimentos Pedagógicos</span></button>
         <button class="nav-item" data-view="questoes">✓ <span>Questões</span></button>
@@ -1234,6 +1248,7 @@ dialog:not([open]){display:none!important}
         <button class="nav-item" data-view="mapas">◉ <span>Mapas Mentais</span></button>
         <button class="nav-item" data-view="flashcards">▤ <span>Flashcards</span></button>
         <button class="nav-item" data-view="verticalizador">▥ <span>Verticalizador de Edital</span></button>
+        <button class="nav-item" id="planosNavBtn" type="button">◆ <span>Planos</span></button>
         <button class="nav-item" data-view="fontes">⌕ <span>Fontes</span></button>
         <button class="nav-item" data-view="dados">⇩ <span>Banco & backup</span></button>
       </nav>
@@ -1267,8 +1282,19 @@ dialog:not([open]){display:none!important}
           </div>
         </article>
 
+        <article class="panel" id="planosPanel">
+          <div class="panel-head"><div><span class="eyebrow">SEU ACESSO</span><h2 id="planosTitulo">Demonstração gratuita</h2></div></div>
+          <p id="planosStatus" role="status" aria-live="polite">Você está na demonstração: trilha visível, 1 treino curto e 1 proposta de discursiva. O plano completo libera os 808 núcleos do edital, o simulado de 120 itens e todo o banco.</p>
+          <div class="button-row">
+            <a id="planosComprarBtn2" class="primary planos-comprar" href="#" target="_blank" rel="noopener">SEEDF 2027 Completo — R$ 147 / 180 dias</a>
+            <button id="planosVerificarBtn" class="secondary" type="button">Já comprei: verificar minha licença</button>
+            <button id="planosAbrirBtn" class="ghost" type="button">Ver planos</button>
+          </div>
+          <p class="plano-nota">A licença fica no e-mail da compra: entre em <strong>Login e nuvem</strong> com esse e-mail. Dúvidas: <a href="mailto:contato@limavirtual.com.br">contato@limavirtual.com.br</a></p>
+        </article>
+
         <div class="stat-grid">
-          <article class="stat"><span>Questões no banco</span><strong id="statQuestions">0</strong><small>importadas + autorais locais</small></article>
+          <article class="stat"><span>Núcleos no banco</span><strong id="statQuestions">0</strong><small>808 do edital SEEDF + 1.000 do acervo</small></article>
           <article class="stat"><span>Resolvidas</span><strong id="statAnswered">0</strong><small id="statAccuracy">0% de acerto</small></article>
           <article class="stat"><span>Revisões pendentes</span><strong id="statReview">0</strong><small>prioridade por dificuldade</small></article>
           <article class="stat"><span>Tempo focado</span><strong id="statTime">0m</strong><small>neste dispositivo</small></article>
@@ -1294,7 +1320,7 @@ dialog:not([open]){display:none!important}
 
       <section class="view" id="aula">
         <div class="page-head">
-          <div><span class="eyebrow">APRENDIZAGEM ATIVA GUIADA</span><h1>Aula Premium</h1><p>Conceito, explicação, exemplo, prática, revisão e conexão direta com flashcards e questões.</p></div>
+          <div><span class="eyebrow">APRENDIZAGEM ATIVA GUIADA</span><h1>Aula guiada</h1><p>Conceito, explicação, exemplo, prática, revisão e conexão direta com flashcards e questões.</p></div>
           <select id="lessonSelect"></select>
         </div>
         <div class="lesson-progress-wrap">
@@ -1557,7 +1583,7 @@ dialog:not([open]){display:none!important}
 
         <div class="bank-quality-row">
           <div><span>Limite deste acesso</span><b id="questionAccessLimit">—</b></div>
-          <div><span>Núcleos conceituais</span><b>1.000</b></div>
+          <div><span>Núcleos conceituais</span><b>1.808</b></div>
           <div><span>Controle</span><b>QA + deduplicação</b></div>
           <div><span>Natureza</span><b>Questões autorais</b></div>
         </div>
@@ -1609,7 +1635,7 @@ dialog:not([open]){display:none!important}
   <div class="page-head">
     <div>
       <span class="eyebrow">APRENDIZAGEM VISUAL E RECUPERAÇÃO ATIVA</span>
-      <h1>Mapas Mentais Premium</h1>
+      <h1>Mapas Mentais</h1>
       <p><strong>250 mapas conceituais</strong> selecionados a partir do banco integrado, com foco em clareza, associação visual, diferenciação de conceitos e recuperação ativa.</p>
     </div>
     <button id="randomMindMap" class="secondary">↻ Mapa aleatório</button>
@@ -1743,7 +1769,7 @@ dialog:not([open]){display:none!important}
 
 
       <section class="view" id="flashcards">
-        <div class="page-head"><div><span class="eyebrow">RECORDAÇÃO ATIVA</span><h1>Flashcards Premium</h1><p><strong>1.808 núcleos reais</strong> (808 SEEDF 2027 + 1.000 do acervo) expandidos em modos de recuperação ativa, mais o bloco de Conhecimentos Pedagógicos. Modos são formas de rever o mesmo núcleo, não cartões novos. Para conteúdos legais, confronte sempre a redação vigente.</p></div><button id="addCard" class="primary">+ Meu cartão</button></div>
+        <div class="page-head"><div><span class="eyebrow">RECORDAÇÃO ATIVA</span><h1>Flashcards</h1><p><strong>1.808 núcleos reais</strong> (808 SEEDF 2027 + 1.000 do acervo) expandidos em modos de recuperação ativa, mais o bloco de Conhecimentos Pedagógicos. Modos são formas de rever o mesmo núcleo, não cartões novos. Para conteúdos legais, confronte sempre a redação vigente.</p></div><button id="addCard" class="primary">+ Meu cartão</button></div>
         <div class="qa-banner" style="margin-bottom:12px">
       <div><b>Experiências de flashcard por modos de recuperação</b><small> 1.808 núcleos × 25 modos + bloco pedagógico de 200 núcleos × 25 modos de recuperação ativa, com ênfase em tendências pedagógicas.</small></div>
       <span class="quality-seal">25 modos</span>
@@ -1954,7 +1980,7 @@ dialog:not([open]){display:none!important}
       </section>
 
       <section class="view" id="dados">
-        <div class="page-head"><div><span class="eyebrow">PORTABILIDADE</span><h1>Banco, importação e backup</h1><p>Os flashcards desta versão resultam de 25 modos de recuperação ativa aplicados aos 1.808 núcleos conceituais integrados (808 SEEDF 2027 + 1.000 do acervo geral), mais o bloco pedagógico. As questões de múltipla escolha são variantes geradas desses núcleos; a quantidade de variantes liberada depende do nível de acesso ativo. Você pode importar seu próprio acervo em JSON ou CSV pelo motor de importação, sem inventar questões; confira origem e direitos do material importado.</p></div></div>
+        <div class="page-head"><div><span class="eyebrow">PORTABILIDADE</span><h1>Banco, importação e backup</h1><p>Os flashcards desta versão resultam de 25 modos de recuperação ativa aplicados aos 1.808 núcleos conceituais integrados (808 SEEDF 2027 + 1.000 do acervo geral), mais o bloco pedagógico. As questões de múltipla escolha são variantes geradas desses núcleos; no plano completo todas as variantes geradas ficam liberadas; na demonstração, só a amostra. Você pode importar seu próprio acervo em JSON ou CSV pelo motor de importação, sem inventar questões; confira origem e direitos do material importado.</p></div></div>
         <div class="grid-2">
           <article class="panel"><h2>Importar questões</h2><p>Campos aceitos: <code>id, subject, topic, difficulty, statement, options, answer, explanation, source, sourceUrl</code>.</p><input id="importFile" type="file" accept=".json,.csv"><button id="importBtn" class="primary full">Importar arquivo</button><div id="importResult" class="muted"></div></article>
           <article class="panel"><h2>Backup local</h2><p>Exporte progresso, notas, flashcards e questões armazenadas.</p><button id="exportBtn" class="secondary full">Exportar backup JSON</button><button id="clearBtn" class="danger full">Limpar dados locais</button></article>
@@ -2081,7 +2107,7 @@ dialog:not([open]){display:none!important}
       <div>
         <span class="eyebrow">PROFESSOR VIRTUAL</span>
         <h2 id="teacherPanelTitle">Leitura da aula</h2>
-        <p>O professor apenas lê o conteúdo didático da Aula Premium. Nenhum quadro cobre a tela.</p>
+        <p>O professor apenas lê o conteúdo didático da Aula guiada. Nenhum quadro cobre a tela.</p>
       </div>
       <button id="virtualTeacherClose" class="icon-btn" type="button" aria-label="Fechar Professor Virtual">×</button>
     </header>
@@ -2976,9 +3002,7 @@ let deferredPrompt;addEventListener('beforeinstallprompt',e=>{e.preventDefault()
 function stats(){const answered=state.answers.length,correct=state.answers.filter(a=>a.correct).length;return{answered,correct,acc:answered?Math.round(correct/answered*100):0,review:state.answers.filter(a=>!a.correct||a.confidence<3).length}}
 function renderDashboard(){const s=stats();
 const access=window.getConcursorAccess?window.getConcursorAccess():{label:'—',questionLimit:0};
-if($('#accessLevelSummary'))$('#accessLevelSummary').textContent=`Acesso ${access.label} • limite de ${Number(access.questionLimit||0).toLocaleString('pt-BR')} questões`;
-if($('#questionAccessLimit'))$('#questionAccessLimit').textContent=Number(access.questionLimit||0).toLocaleString('pt-BR')+' itens';
-if($('#questionTierSeal'))$('#questionTierSeal').textContent=`${access.label} • ${Number(access.questionLimit||0).toLocaleString('pt-BR')}`;$('#statQuestions').textContent=currentQuestionLimit().toLocaleString('pt-BR');$('#statAnswered').textContent=s.answered;$('#statAccuracy').textContent=`${s.acc}% de acerto`;$('#statReview').textContent=s.review;$('#statTime').textContent=state.minutes+'m';const score=Math.min(100,Math.round((Math.min(s.answered,100)/100)*40+(s.acc/100)*40+(Math.min(state.minutes,300)/300)*20));$('#focusScore').textContent=score+'%';const plan=[['Aula ativa','20 min — escolha um tema e produza uma explicação própria'],['Questões','15–25 min — pratique sem consulta'],['Correção','10 min — registre causa e regra correta'],['Revisão','5 min — recupere pontos fracos']];$('#todayPlan').innerHTML=plan.map((x,i)=>`<div class="task"><div><b>${i+1}. ${x[0]}</b><small>${x[1]}</small></div><button class="ghost" data-go="${['aula','questoes','erros','revisao'][i]}">Abrir</button></div>`).join('');$$('#todayPlan [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))}
+if($('#accessLevelSummary'))$('#accessLevelSummary').textContent=access.id==='COMPLETO'?`SEEDF 2027 Completo • válido até ${new Date(access.expiresAt).toLocaleDateString('pt-BR')}`:access.id==='ADMIN'?'Administração • acesso total':access.id==='EXPIRADO'?'Licença expirada • demonstração ativa':'Demonstração gratuita • amostra limitada'; if($('#questionAccessLimit'))$('#questionAccessLimit').textContent=(access.id==='COMPLETO'||access.id==='ADMIN')?'banco completo (1.808 núcleos)':'amostra da demonstração'; if($('#questionTierSeal'))$('#questionTierSeal').textContent=access.label;$('#statQuestions').textContent='1.808';$('#statAnswered').textContent=s.answered;$('#statAccuracy').textContent=`${s.acc}% de acerto`;$('#statReview').textContent=s.review;$('#statTime').textContent=state.minutes+'m';const score=Math.min(100,Math.round((Math.min(s.answered,100)/100)*40+(s.acc/100)*40+(Math.min(state.minutes,300)/300)*20));$('#focusScore').textContent=score+'%';const plan=[['Aula ativa','20 min — escolha um tema e produza uma explicação própria'],['Questões','15–25 min — pratique sem consulta'],['Correção','10 min — registre causa e regra correta'],['Revisão','5 min — recupere pontos fracos']];$('#todayPlan').innerHTML=plan.map((x,i)=>`<div class="task"><div><b>${i+1}. ${x[0]}</b><small>${x[1]}</small></div><button class="ghost" data-go="${['aula','questoes','erros','revisao'][i]}">Abrir</button></div>`).join('');$$('#todayPlan [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))}
 $('#resetPlan').onclick=()=>{toast('Roteiro recalculado com base nos dados locais.');renderDashboard()};
 let timerSec=40*60,timerId=null;function renderTimer(){let m=Math.floor(timerSec/60),s=timerSec%60;$('#timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}$('#startTimer').onclick=()=>{if(timerId)return;timerId=setInterval(()=>{timerSec--;renderTimer();if(timerSec<=0){clearInterval(timerId);timerId=null;state.minutes+=40;store.set('ct_minutes',state.minutes);toast('Sessão concluída. Registre o que aprendeu.');timerSec=40*60;renderTimer();renderDashboard()}},1000)};$('#pauseTimer').onclick=()=>{clearInterval(timerId);timerId=null};$('#resetTimer').onclick=()=>{clearInterval(timerId);timerId=null;timerSec=40*60;renderTimer()};renderTimer();
 function renderTracks(){$('#trackGrid').innerHTML=state.tracks.map((t,i)=>`<article class="card"><div class="meta"><span>TRILHA ${i+1}</span><span>${t.progress||0}%</span></div><h2>${esc(t.name)}</h2><p class="muted">${esc(t.desc||'')}</p><div class="progress"><span style="width:${t.progress||0}%"></span></div><small>${(t.items||[]).map(esc).join(' • ')}</small><div class="button-row" style="margin-top:14px"><button class="secondary" onclick="advanceTrack(${i})">+ progresso</button><button class="ghost" onclick="editTrack(${i})">Editar</button></div></article>`).join('')}
@@ -3341,7 +3365,7 @@ function ensureQuestionModule(){
   if(questionModuleReady||questionModuleLoading)return;
   questionModuleLoading=true;
   if($('#questionBox'))$('#questionBox').dataset.loading='true';
-  toast(`Preparando até ${currentQuestionLimit().toLocaleString('pt-BR')} questões do seu nível…`);
+  toast('Preparando as questões…');
   setTimeout(()=>{
     try{
       populateSubjects();
@@ -4294,7 +4318,7 @@ $('#focusMode').onclick=()=>{a11yState.focus=!a11yState.focus;applyA11y()};
 $('#reduceMotion').onclick=()=>{a11yState.reduceMotion=!a11yState.reduceMotion;applyA11y()};
 $('#pauseMarquee').onclick=()=>{a11yState.pauseMarquee=!a11yState.pauseMarquee;applyA11y()};
 
-/* ===== V4.3 • Professor Virtual minimalista: somente leitura da Aula Premium ===== */
+/* ===== V4.3 • Professor Virtual minimalista: somente leitura da Aula guiada ===== */
 var teacherUtterance=null;
 var teacherPaused=false;
 
@@ -4395,7 +4419,7 @@ function teacherSpeakNext(sessionId){
 function teacherStartReading(){
   if(!('speechSynthesis' in window))return toast('Leitura em voz alta não disponível neste navegador.');
   const data=teacherReadableLessonText();
-  if(!data.text)return toast('Abra uma Aula Premium com conteúdo antes de iniciar o Professor Virtual.');
+  if(!data.text)return toast('Abra uma Aula guiada com conteúdo antes de iniciar o Professor Virtual.');
   if(!document.querySelector('#aula.view.active')){
     go('aula');
     setTimeout(()=>{updateTeacherLessonInfo();teacherStartReading()},160);
@@ -4515,7 +4539,7 @@ function el(id){return document.getElementById(id)}
 function msg(s,fail=false){const n=el('lv-cloud-message');if(n){n.textContent=s;n.style.color=fail?'#dc2626':'#2563eb'}console[fail?'warn':'info']('[LimaVirtualCloud]',s)}
 function headers(token=false,extra={}){return {'apikey':PUB,'Content-Type':'application/json',...(token?{'Authorization':'Bearer '+session.access_token}:{}),...extra}}
 async function req(path,{method='GET',body=null,auth=true,extra={}}={}){
- if(auth){await refreshIfNeeded();if(!session?.access_token)throw Error('Faça login para usar a nuvem.');}
+ if(auth){await refreshIfNeeded();if(!session?.access_token)throw Error('Entre na sua conta para sincronizar.');}
  const response=await fetch(SB+path,{method,headers:headers(auth,extra),body:body===null?null:JSON.stringify(body),cache:'no-store'});
  const raw=await response.text();let data;try{data=raw?JSON.parse(raw):null}catch{data=null}
  if(!response.ok)throw Error(String(data?.msg||data?.error_description||data?.message||data?.error||'Falha de rede '+response.status).slice(0,220));return data;
@@ -4528,7 +4552,7 @@ function storeSession(){try{if(session)localStorage.setItem(ident,JSON.stringify
 async function refreshIfNeeded(){if(!session?.refresh_token)return;if(Number(session.expires_at||0)*1000>Date.now()+120000)return;
  const data=await req('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token},auth:false});
  if(!data?.access_token)throw Error('Sessão expirada. Entre novamente.');session=data;storeSession();}
-function syncUI(){const label=el('lv-cloud-account');if(label)label.textContent=uid?'Conectado: '+(session?.user?.email||'conta autenticada'):'Não conectado';
+function syncUI(){const label=el('lv-cloud-account');if(label)label.textContent=uid?'Conta: '+(session?.user?.email||'conectada'):'Você ainda não entrou.';
  for(const id of ['lv-cloud-signin','lv-cloud-signup']){if(el(id))el(id).hidden=!!uid}
  for(const id of ['lv-cloud-logout','lv-cloud-push','lv-cloud-pull','lv-cloud-status']){if(el(id))el(id).hidden=!uid}
  if(el('lv-cloud-auto'))el('lv-cloud-auto').checked=auto;
@@ -4553,10 +4577,10 @@ async function connectRemote(isSignIn=false){const remote=await loadRemote();rev
   if(!isSignIn){
    // Never discard offline/local changes just because a session resumed.
    // The user must choose restore or save if the two copies differ.
-   if(!same){auto=false;msg('Progresso local e da nuvem diferentes. Faça backup e escolha Restaurar da nuvem ou Salvar na nuvem; nenhuma cópia será apagada automaticamente.');syncUI();return;}
+   if(!same){auto=false;msg('O progresso deste aparelho e o da sua conta estão diferentes. Nada foi apagado: escolha Restaurar da nuvem ou Salvar na nuvem.');syncUI();return;}
    auto=true;sessionStorage.setItem('lv-cloud-loaded-'+cfg.id,uid);msg('Progresso já sincronizado.');syncUI();return;
   }
-  if(!same&&!confirm('Há progresso salvo no Supabase para este aplicativo. Deseja restaurá-lo neste aparelho? Os dados atuais deste aplicativo serão substituídos.')){auto=false;msg('Dados remotos encontrados; sincronização pausada. Use Restaurar ou Salvar manualmente.');syncUI();return;}
+  if(!same&&!confirm('Há progresso salvo na sua conta. Restaurar neste aparelho? Os dados atuais serão substituídos.')){auto=false;msg('Progresso da conta encontrado; sincronização pausada. Use Restaurar ou Salvar quando quiser.');syncUI();return;}
   if(!same){loading=true;try{apply(remote.data)}finally{loading=false;}}
   auto=true;sessionStorage.setItem('lv-cloud-loaded-'+cfg.id,uid);msg(same?'Progresso já atualizado.':'Progresso restaurado. Reabrindo o aplicativo…');if(!same)setTimeout(()=>location.reload(),500);syncUI();return;
  }else{
@@ -4564,32 +4588,32 @@ async function connectRemote(isSignIn=false){const remote=await loadRemote();rev
   auto=true;if(captureSize(local)>0)await sendRemote(true);msg('Conta pronta. Progresso será salvo automaticamente.');}
  syncUI();}
 async function signIn(isSignup){const email=el('lv-cloud-email')?.value.trim().toLowerCase(),password=el('lv-cloud-password')?.value||'';
- if(!email||!/^\S+@\S+\.\S+$/.test(email)||password.length<6){msg('Informe e-mail válido e senha de pelo menos 6 caracteres.',true);return}
+ if(!email||!/^\S+@\S+\.\S+$/.test(email)||password.length<6){msg('Confira o e-mail e use uma senha com pelo menos 6 caracteres.',true);return}
  if(isSignup&&cfg.guardian&&!el('lv-cloud-guardian')?.checked){msg('O cadastro deve ser feito por um responsável adulto.',true);return;}
  const button=el(isSignup?'lv-cloud-signup':'lv-cloud-signin');button.disabled=true;
  try{
   const path=isSignup?'/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname):'/auth/v1/token?grant_type=password';
   const data=await req(path,{method:'POST',auth:false,body:{email,password}});
-  if(!data?.access_token){msg('Cadastro recebido. Confirme o e-mail enviado pelo Supabase e depois entre com sua senha.');return}
+  if(!data?.access_token){msg('Conta criada. Enviamos um e-mail de confirmação: abra ele, confirme e depois entre aqui com sua senha.');return}
   session=data;storeSession();const user=await req('/auth/v1/user');uid=user.id;session.user=user;storeSession();firstBoot=true;syncUI();await connectRemote(true);
- }catch(e){msg('Falha no acesso: '+e.message,true)}finally{button.disabled=false;el('lv-cloud-password').value='';}
+ }catch(e){msg(/invalid login credentials/i.test(e.message)?'E-mail ou senha não conferem. Confira e tente de novo.':/email not confirmed/i.test(e.message)?'Seu e-mail ainda não foi confirmado. Abra o e-mail de confirmação que enviamos e depois entre.':/already registered|already exists/i.test(e.message)?'Este e-mail já tem conta. Toque em Entrar com sua senha.':/password/i.test(e.message)?'A senha precisa ter pelo menos 6 caracteres.':/fetch|network|failed/i.test(e.message)?'Sem conexão agora. Confira a internet e tente de novo.':'Não consegui entrar agora. Confira e-mail e senha e tente de novo.',true)}finally{button.disabled=false;el('lv-cloud-password').value='';}
 }
-async function start(){if(!localStorage.getItem(ident))return;try{session=JSON.parse(localStorage.getItem(ident));if(!session?.access_token)return;const user=await req('/auth/v1/user');uid=user.id;session.user=user;storeSession();syncUI();firstBoot=false;await connectRemote(false);}catch(e){session=null;uid=null;auto=false;storeSession();syncUI();msg('Sessão não recuperada: faça login novamente.',true)}}
+async function start(){if(!localStorage.getItem(ident))return;try{session=JSON.parse(localStorage.getItem(ident));if(!session?.access_token)return;const user=await req('/auth/v1/user');uid=user.id;session.user=user;storeSession();syncUI();firstBoot=false;await connectRemote(false);}catch(e){session=null;uid=null;auto=false;storeSession();syncUI();msg('Sua sessão venceu. Entre de novo com e-mail e senha.',true)}}
 async function logout(){if(!uid)return;if(!auto||!online){msg('Há dados sem sincronização confirmada. Use Baixar backup e resolva o conflito/offline antes de sair.',true);return}await sendRemote(true);if(!auto){msg('Falha ao salvar o progresso. Faça backup antes de sair.',true);return;}
- if(!confirm('Sair da conta? Os dados de estudo locais deste aplicativo serão limpos deste navegador depois da sincronização, mas continuarão no Supabase.'))return;
+ if(!confirm('Sair da conta? Seu progresso continua salvo na conta; neste aparelho, os dados locais serão limpos após sincronizar.'))return;
  try{await req('/auth/v1/logout',{method:'POST'});}catch{};auto=false;loading=true;for(const key of keys)localStorage.removeItem(key);loading=false;
  localStorage.removeItem(ident);session=null;uid=null;revision=null;sessionStorage.removeItem('lv-cloud-loaded-'+cfg.id);location.reload();}
-async function restoreManual(){if(!uid)return;if(!confirm('Restaurar os dados do Supabase e substituir o progresso atual neste aparelho?'))return;
+async function restoreManual(){if(!uid)return;if(!confirm('Restaurar o progresso salvo na sua conta e substituir o deste aparelho?'))return;
  try{const remote=await loadRemote();if(!remote){msg('Ainda não há progresso salvo na nuvem.',true);return}revision=remote.revision;loading=true;try{apply(remote.data)}finally{loading=false}auto=true;sessionStorage.setItem('lv-cloud-loaded-'+cfg.id,uid);location.reload();}catch(e){msg('Falha ao restaurar: '+e.message,true)}}
 async function saveManual(){if(!uid)return;if(revision===null && !confirm('Enviar os dados locais deste aplicativo para a sua conta?'))return;await sendRemote(true);}
 function downloadBackup(){const data=capture();const blob=new Blob([JSON.stringify({app:cfg.id,createdAt:new Date().toISOString(),data},null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=cfg.id+'-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),600);msg('Backup local gerado para guardar com segurança.');}
 function initUI(){const style=document.createElement('style');style.textContent=`#lv-cloud-open{position:fixed;right:14px;bottom:16px;z-index:2147483600;max-width:calc(100vw - 28px);padding:12px 15px;border-radius:16px;border:2px solid #b4e1fc;background:#075985;color:white;font:700 15px/1.3 system-ui,sans-serif;box-shadow:0 8px 30px #0006;cursor:pointer}#lv-cloud-dialog{position:fixed;inset:0;z-index:2147483601;overflow:auto;background:#000b;padding:5vh 12px;display:none;align-items:flex-start;justify-content:center}#lv-cloud-dialog.lv-active{display:flex}#lv-cloud-panel{color:#182436!important;background:#fff!important;font:15px/1.5 system-ui,sans-serif;width:min(100%,480px);border-radius:22px;padding:21px;box-shadow:0 20px 70px #0007}#lv-cloud-panel *{box-sizing:border-box}#lv-cloud-panel input[type=email],#lv-cloud-panel input[type=password]{display:block;width:100%;border:1px solid #cbd5e1;border-radius:11px;padding:12px;font-size:16px;margin:6px 0 12px;background:white;color:#182436}#lv-cloud-panel button{font:600 14px/1.3 system-ui,sans-serif;padding:10px 13px;border-radius:11px;border:1px solid #96bacf;color:#082944;background:#f3f9ff;cursor:pointer}#lv-cloud-panel button:disabled{opacity:.6}#lv-cloud-panel button.lv-main{background:#075985;color:#fff}#lv-cloud-panel [hidden]{display:none!important}#lv-cloud-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#lv-cloud-message{font-size:13px;min-height:28px;margin:12px 0}#lv-cloud-panel p{font-size:13px;margin:9px 0}#lv-cloud-panel label{font-size:14px}`;document.head.appendChild(style);
  const b=document.createElement('button');b.id='lv-cloud-open';b.type='button';b.textContent='🔐 Login e nuvem';b.addEventListener('click',()=>el('lv-cloud-dialog').classList.add('lv-active'));document.body.appendChild(b);
- const modal=document.createElement('div');modal.id='lv-cloud-dialog';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Minha conta e progresso na nuvem');modal.innerHTML=`<section id="lv-cloud-panel"><div style="display:flex;gap:8px;justify-content:space-between;align-items:center"><strong>🔐 ${cfg.title} — Minha conta</strong><button type="button" id="lv-cloud-close" aria-label="Fechar">✕</button></div><p>Um mesmo e-mail e senha no Supabase para os três aplicativos; progresso separado por aplicativo e por usuário.</p><p id="lv-cloud-account">Não conectado</p><label for="lv-cloud-email">E-mail do titular da conta</label><input id="lv-cloud-email" type="email" autocomplete="username" placeholder="seu@email.com"><label for="lv-cloud-password">Senha</label><input id="lv-cloud-password" type="password" autocomplete="current-password" minlength="6" placeholder="Sua senha">${cfg.guardian?'<label><input type="checkbox" id="lv-cloud-guardian"> Sou responsável adulto pela conta e pelos dados de aprendizagem.</label>':''}<div id="lv-cloud-buttons"><button id="lv-cloud-signin" class="lv-main" type="button">Entrar</button><button id="lv-cloud-signup" type="button">Criar conta</button><button id="lv-cloud-push" type="button" hidden>Salvar na nuvem</button><button id="lv-cloud-pull" type="button" hidden>Restaurar da nuvem</button><button id="lv-cloud-logout" type="button" hidden>Sair da conta</button><button id="lv-cloud-backup" type="button">Baixar backup</button>${cfg.id==='concursoria'?'<button id="lv-cloud-changeplan" type="button">Trocar plano antigo</button>':''}</div><p id="lv-cloud-status" hidden>Sincronização pausada</p><p id="lv-cloud-message" role="status" aria-live="polite"></p><p>Não informe senhas de outros serviços. Seus dados são salvos em servidor com regras de acesso por usuário. Offline: as alterações ficam no aparelho até reconectar.</p>${cfg.id==='concursoria'?'<p style="border-top:1px solid #e4edf4;padding-top:10px">O plano Básico de 10.000 questões vem da autorização local anterior. Entrar com e-mail e senha <b>não concede plano Premium</b>. Use “Trocar plano antigo” para voltar à seleção anterior, sem apagar seu progresso.</p>':''}</section>`;
+ const modal=document.createElement('div');modal.id='lv-cloud-dialog';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Minha conta e progresso na nuvem');modal.innerHTML=`<section id="lv-cloud-panel"><div style="display:flex;gap:8px;justify-content:space-between;align-items:center"><strong>🔐 ${cfg.title} — Minha conta</strong><button type="button" id="lv-cloud-close" aria-label="Fechar">✕</button></div><p>Entre com o <b>e-mail da compra</b> para liberar o plano completo. Seu progresso fica salvo na sua conta e acompanha você em outro aparelho.</p><p id="lv-cloud-account">Você ainda não entrou.</p><p id="lv-cloud-license" role="status">Licença: demonstração gratuita.</p><label for="lv-cloud-email">E-mail do titular da conta</label><input id="lv-cloud-email" type="email" autocomplete="username" placeholder="seu@email.com"><label for="lv-cloud-password">Senha</label><input id="lv-cloud-password" type="password" autocomplete="current-password" minlength="6" placeholder="Sua senha">${cfg.guardian?'<label><input type="checkbox" id="lv-cloud-guardian"> Sou responsável adulto pela conta e pelos dados de aprendizagem.</label>':''}<div id="lv-cloud-buttons"><button id="lv-cloud-signin" class="lv-main" type="button">Entrar</button><button id="lv-cloud-signup" type="button">Criar conta</button><button id="lv-cloud-push" type="button" hidden>Salvar na nuvem</button><button id="lv-cloud-pull" type="button" hidden>Restaurar da nuvem</button><button id="lv-cloud-logout" type="button" hidden>Sair da conta</button><button id="lv-cloud-backup" type="button">Baixar backup</button></div><p id="lv-cloud-status" hidden>Sincronização pausada</p><p id="lv-cloud-message" role="status" aria-live="polite"></p><p>Use uma senha só para esta conta. Sem internet, seu progresso fica guardado neste aparelho e sincroniza quando a conexão voltar.</p>${cfg.id==='concursoria'?'<p style="border-top:1px solid #e4edf4;padding-top:10px">Plano completo: <b>R$ 147 por 180 dias</b>, no e-mail da compra. Comprou e não liberou? Confira se entrou com o mesmo e-mail da compra. Suporte: contato@limavirtual.com.br</p>':''}</section>`;
  document.body.appendChild(modal);
  el('lv-cloud-close').onclick=()=>modal.classList.remove('lv-active');modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('lv-active')});
  el('lv-cloud-signin').onclick=()=>signIn(false);el('lv-cloud-signup').onclick=()=>signIn(true);el('lv-cloud-push').onclick=saveManual;el('lv-cloud-pull').onclick=restoreManual;el('lv-cloud-logout').onclick=logout;el('lv-cloud-backup').onclick=downloadBackup;
- if(cfg.id==='concursoria')el('lv-cloud-changeplan').onclick=()=>{if(!confirm('Encerrar apenas o plano local atualmente memorizado? O progresso e o login Supabase serão preservados.'))return;localStorage.removeItem('ct_v40_access');location.reload()};
+ 
  addEventListener('online',()=>{online=true;scheduleSync()});addEventListener('offline',()=>{online=false;msg('Sem internet: alterações permanecem neste aparelho.')});addEventListener('pagehide',()=>{if(auto&&uid){clearTimeout(timer);/* envio final exige conexão; as alterações continuam em localStorage */}});
  syncUI();start();}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initUI,{once:true});else initUI();
@@ -5196,57 +5220,7 @@ body.light #sidebarCloseBtn{background:#e8f3fd;color:#0b2c4d;border-color:#9fc6e
 })();
 </script>
 
-<script id="v52-acesso-autocorrecao">
-/* Autocorreção do acesso: nunca deixar a tela inicial visível como
-   "Bloqueado • 0" sem o portão do código, nem portão escondido sem sessão.
-   Se a sessão salva é válida, reaplica o plano; se não é, mostra o código. */
-(function(){
-  'use strict';
-  var KEY='ct_v40_access';
-  function readSession(){
-    try{
-      var s=JSON.parse(localStorage.getItem(KEY)||'null');
-      if(!s||Number(s.expiresAt||0)<=Date.now())return null;
-      if(['BASIC','PRO','PREMIUM'].indexOf(s.planId)<0)return null;
-      return s;
-    }catch(e){return null;}
-  }
-  function apply(session){
-    window.CONCURSORIA_ACCESS={id:session.planId,label:session.planLabel,
-      questionLimit:Number(session.questionLimit)||10000,expiresAt:Number(session.expiresAt)||0};
-    document.documentElement.dataset.accessLevel=String(session.planId).toLowerCase();
-    var badge=document.getElementById('accessPlanBadge');
-    if(badge)badge.textContent=session.planLabel+' • '+(Number(session.questionLimit)||10000).toLocaleString('pt-BR')+' questões';
-    var sum=document.getElementById('accessLevelSummary');
-    if(sum)sum.textContent='Acesso '+session.planLabel+' • limite de '+(Number(session.questionLimit)||10000).toLocaleString('pt-BR')+' questões';
-    var gate=document.getElementById('accessGate');
-    if(gate){gate.classList.add('hidden');gate.setAttribute('aria-hidden','true');}
-    document.body.classList.remove('access-locked');
-  }
-  function heal(){
-    var gate=document.getElementById('accessGate');
-    var session=readSession();
-    var access=window.CONCURSORIA_ACCESS;
-    var locked=!access||access.id==='LOCKED'||!Number(access.questionLimit);
-    if(session&&(locked||(gate&&!gate.classList.contains('hidden')))){
-      apply(session);
-      try{if(typeof renderDashboard==='function')renderDashboard();}catch(e){}
-      try{if(typeof refreshQuestionStats==='function')refreshQuestionStats();}catch(e){}
-    }else if(!session&&gate&&gate.classList.contains('hidden')){
-      /* Sem sessão e sem portão = tela travada. Mostra o código de novo. */
-      gate.classList.remove('hidden');gate.removeAttribute('aria-hidden');
-      document.body.classList.add('access-locked');
-      var sb=document.getElementById('sidebar'); if(sb)sb.classList.remove('open');
-      document.body.classList.remove('sidebar-open');
-    }
-  }
-  var tries=0;
-  var timer=setInterval(function(){heal(); if(++tries>=8)clearInterval(timer);},2000);
-  window.addEventListener('pageshow',heal);
-  window.addEventListener('focus',heal);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)heal();});
-})();
-</script>
+<script id="v52-acesso-autocorrecao">/* v57: substituída pelo gerente comercial (demonstração/licença/admin). */</script>
 
 <style id="v53-portao-celular">
 /* Portão do código: suporte em cima, cartão embaixo, formulário visível.
@@ -5294,102 +5268,230 @@ body.sidebar-open #sidebarScrim{pointer-events:auto}
   .sidebar.open{pointer-events:auto!important;visibility:visible!important}
 }
 </style>
-<script id="v54-acesso-garantido">
-/* Acesso garantido por construção (substitui a lógica da v52):
-   - sessão válida  -> plano reaplicado SEMPRE (selo, resumo, limite), portão escondido;
-   - sem sessão     -> portão do código FORÇADO visível e utilizável (inline !important),
-                       camadas fechadas, nenhum caminho deixa home + "Bloqueado 0" sem portão.
-   Roda já na carga, em intervalos curtos e quando gate/resumo mudam. */
+<script id="v57-comercial">
+/* ===== v57 comercial: Demonstração gratuita × SEEDF 2027 Completo =====
+   Preço decidido pelo dono: R$ 147 por 180 dias. Licença individual por
+   e-mail, conferida no servidor (RPC concursoria_check_license) após o
+   login na nuvem. Código de acesso = só administração. Conferência sempre
+   em segundo plano (idle): nada de rede no caminho crítico da abertura. */
 (function(){
   'use strict';
-  var KEY='ct_v40_access';
-  var PLANS={BASIC:{label:'Básico',limit:10000},PRO:{label:'Pro',limit:50000},PREMIUM:{label:'Premium',limit:100000}};
-  function readSession(){
-    var raw=null;
-    try{raw=localStorage.getItem(KEY);}catch(e){return null;}
-    if(!raw)return null;
-    var s=null;
-    try{s=JSON.parse(raw);}catch(e){return null;}
-    if(!s)return null;
-    var planId=String(s.planId||s.id||'').toUpperCase();
-    if(!PLANS[planId])return null;
-    var exp=Number(s.expiresAt||0);
-    if(exp&&exp<=Date.now())return null; /* expirada de verdade: pede código */
-    if(!exp){ /* sessão legada sem validade: renova em vez de travar o dono */
-      exp=Date.now()+24*60*60*1000;
-      try{localStorage.setItem(KEY,JSON.stringify({planId:planId,planLabel:PLANS[planId].label,questionLimit:PLANS[planId].limit,createdAt:Date.now(),expiresAt:exp}));}catch(e){}
-    }
-    return {planId:planId,label:s.planLabel||PLANS[planId].label,
-      limit:Number(s.questionLimit)||PLANS[planId].limit,expiresAt:exp};
+
+  /* >>> ÚNICO LUGAR DO LINK DE COMPRA <<<
+     Quando o produto Kiwify existir, troque o placeholder abaixo pelo
+     link real do checkout (ex.: https://pay.kiwify.com.br/XXXXXXX). */
+  var CHECKOUT_URL='https://pay.kiwify.com.br/TROCAR-PELO-LINK-DO-PRODUTO';
+  window.CONCURSORIA_CHECKOUT_URL=CHECKOUT_URL;
+
+  var SB='https://piagfpnjiwpngbikkkfp.supabase.co';
+  var PUB='sb_publishable_G7GV4Yox1KkbjZtjnYxFAQ_kzo9V05a';
+  var LIC_KEY='ct_license', ADM_KEY='ct_v40_access', CLOUD_KEY='lv-cloud-auth-concursoria';
+  var DEMO_TREINO_KEY='ct_demo_treino_usado';
+  var LOCKED_VIEWS=['trilhas','aula','videoaulas','pedagogicos','questoes','simulado',
+                    'revisao','erros','mapas','flashcards','verticalizador','dados'];
+  var state='DEMO', licInfo=null, checking=false, lastCheck=0, lastToken='';
+
+  function $(id){return document.getElementById(id)}
+  function readJSON(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+  function fmtDate(ms){try{return new Date(ms).toLocaleDateString('pt-BR')}catch(e){return ''}}
+  function isAdmin(){
+    var a=readJSON(ADM_KEY);
+    return !!(a&&['BASIC','PRO','PREMIUM'].indexOf(String(a.planId||'').toUpperCase())>=0
+              &&Number(a.expiresAt||0)>Date.now());
   }
-  function setText(id,txt){var el=document.getElementById(id);if(el&&el.textContent!==txt)el.textContent=txt;}
-  function closeLayers(){
-    var sb=document.getElementById('sidebar'); if(sb)sb.classList.remove('open');
+  function full(){return state==='COMPLETO'||state==='ADMIN'}
+
+  function applyState(next,info){
+    state=next; licInfo=info||licInfo;
+    var access = next==='ADMIN' ? {id:'ADMIN',label:'Administração',questionLimit:100000,expiresAt:(readJSON(ADM_KEY)||{}).expiresAt||0}
+      : next==='COMPLETO' ? {id:'COMPLETO',label:'SEEDF 2027 Completo',questionLimit:100000,expiresAt:licInfo?licInfo.expiresAt:0}
+      : next==='EXPIRADO' ? {id:'EXPIRADO',label:'Licença expirada',questionLimit:60,expiresAt:licInfo?licInfo.expiresAt:0}
+      : {id:'DEMO',label:'Demonstração gratuita',questionLimit:60,expiresAt:0};
+    window.CONCURSORIA_ACCESS=access;
+    document.documentElement.dataset.accessLevel=access.id.toLowerCase();
+    document.body.classList.remove('access-locked');
+    var badge=$('accessPlanBadge'); if(badge)badge.textContent=access.label;
+    var titulo=$('planosTitulo'), status=$('planosStatus'), gateStatus=$('planosGateStatus');
+    var msg='';
+    if(next==='ADMIN'){ if(titulo)titulo.textContent='Administração';
+      msg='Acesso de administração ativo neste aparelho (uso interno). A licença de venda não é necessária aqui.'; }
+    else if(next==='COMPLETO'){ if(titulo)titulo.textContent='SEEDF 2027 Completo';
+      msg='Licença ativa'+(licInfo&&licInfo.email?' para '+licInfo.email:'')+', válida até '+fmtDate(access.expiresAt)+'. Banco completo, simulado de 120 itens e discursiva liberados.'; }
+    else if(next==='EXPIRADO'){ if(titulo)titulo.textContent='Licença expirada';
+      msg='Sua licença venceu'+(access.expiresAt?' em '+fmtDate(access.expiresAt):'')+'. Você voltou à demonstração gratuita; renove por R$ 147 para liberar tudo por mais 180 dias.'; }
+    else { if(titulo)titulo.textContent='Demonstração gratuita';
+      msg='Você está na demonstração: trilha visível, 1 treino curto e 1 proposta de discursiva. O plano completo (R$ 147 / 180 dias) libera os 808 núcleos do edital, o simulado de 120 itens e todo o banco.'; }
+    if(status)status.textContent=msg;
+    if(gateStatus)gateStatus.textContent=msg;
+    var licLine=$('lv-cloud-license');
+    if(licLine)licLine.textContent = next==='COMPLETO'
+      ? 'Licença: SEEDF 2027 Completo, válida até '+fmtDate(access.expiresAt)+'.'
+      : next==='EXPIRADO'
+      ? 'Licença: expirada'+(access.expiresAt?' em '+fmtDate(access.expiresAt):'')+'. Renove por R$ 147 / 180 dias.'
+      : next==='ADMIN' ? 'Acesso de administração ativo neste aparelho.'
+      : 'Licença: demonstração gratuita.';
+    var buy=$('planosComprarBtn2');
+    if(buy)buy.textContent = next==='EXPIRADO' ? 'Renovar — R$ 147 / 180 dias'
+      : next==='COMPLETO' ? 'Renovar antecipado — R$ 147 / 180 dias'
+      : 'SEEDF 2027 Completo — R$ 147 / 180 dias';
+    var discNew=$('seedfDiscNew');
+    if(discNew){discNew.disabled=!full();
+      discNew.title=full()?'':'Na demonstração há 1 proposta; o plano completo libera todas.';}
+    try{if(typeof renderDashboard==='function')renderDashboard()}catch(e){}
+  }
+
+  function localState(){
+    if(isAdmin())return applyState('ADMIN');
+    var lic=readJSON(LIC_KEY);
+    if(lic&&Number(lic.expiresAt||0)>Date.now())
+      return applyState('COMPLETO',{email:lic.email||'',expiresAt:Number(lic.expiresAt)});
+    if(lic&&lic.expiresAt)
+      return applyState('EXPIRADO',{email:lic.email||'',expiresAt:Number(lic.expiresAt)});
+    applyState('DEMO');
+  }
+
+  /* --- portão de planos (abre sob demanda, nunca trava a abertura) --- */
+  function openPlanos(){
+    var gate=$('accessGate'); if(!gate)return;
+    gate.classList.remove('hidden'); gate.removeAttribute('aria-hidden');
+    gate.style.setProperty('display','flex','important');
+    gate.style.setProperty('visibility','visible','important');
+    gate.style.setProperty('opacity','1','important');
+    gate.style.setProperty('pointer-events','auto','important');
+    var sb=$('sidebar'); if(sb)sb.classList.remove('open');
     document.body.classList.remove('sidebar-open');
-    var a11y=document.getElementById('accessibilityPanel');
-    if(a11y){a11y.classList.remove('open');a11y.setAttribute('aria-hidden','true');}
-    var bd=document.getElementById('a11yBackdrop'); if(bd)bd.hidden=true;
-    var tp=document.getElementById('virtualTeacherPanel');
-    if(tp){tp.classList.remove('open');tp.setAttribute('aria-hidden','true');}
-    var cloud=document.getElementById('lv-cloud-dialog');
-    if(cloud)cloud.classList.remove('lv-active');
   }
-  var healing=false;
-  function heal(){
-    if(healing)return; healing=true;
-    try{healInner()}finally{healing=false}
+  function closePlanos(){
+    var gate=$('accessGate'); if(!gate)return;
+    gate.classList.add('hidden'); gate.setAttribute('aria-hidden','true');
+    gate.style.setProperty('display','none','important');
   }
-  function healInner(){
-    var gate=document.getElementById('accessGate');
-    if(!gate)return;
-    var session=readSession();
-    if(session){
-      window.CONCURSORIA_ACCESS={id:session.planId,label:session.label,
-        questionLimit:session.limit,expiresAt:session.expiresAt};
-      document.documentElement.dataset.accessLevel=session.planId.toLowerCase();
-      setText('accessPlanBadge',session.label+' • '+session.limit.toLocaleString('pt-BR')+' questões');
-      setText('accessLevelSummary','Acesso '+session.label+' • limite de '+session.limit.toLocaleString('pt-BR')+' questões');
-      setText('questionAccessLimit',session.limit.toLocaleString('pt-BR')+' itens');
-      setText('questionTierSeal',session.label+' • '+session.limit.toLocaleString('pt-BR'));
-      if(!gate.classList.contains('hidden'))gate.classList.add('hidden');
-      if(gate.style.display!=='none')gate.style.setProperty('display','none','important');
-      gate.setAttribute('aria-hidden','true');
-      document.body.classList.remove('access-locked');
-    }else{
-      window.CONCURSORIA_ACCESS={id:'LOCKED',label:'Bloqueado',questionLimit:0,expiresAt:0};
-      gate.classList.remove('hidden');
-      gate.removeAttribute('aria-hidden');
-      [['display','flex'],['visibility','visible'],['opacity','1'],['pointer-events','auto'],['z-index','9999']].forEach(function(kv){
-        if(gate.style.getPropertyValue(kv[0])!==kv[1])gate.style.setProperty(kv[0],kv[1],'important');
-      });
-      document.body.classList.add('access-locked');
-      closeLayers();
-      var input=document.getElementById('accessTokenInput');
-      var btn=document.getElementById('unlockAccessBtn');
-      if(input)input.disabled=false;
-      if(btn)btn.disabled=false;
+  window.ctOpenPlanos=openPlanos;
+
+  function toastPlanos(texto){
+    try{if(typeof toast==='function'){toast(texto);return}}catch(e){}
+    var st=$('planosStatus'); if(st)st.textContent=texto;
+  }
+
+  /* --- recorte da demonstração --- */
+  document.addEventListener('click',function(ev){
+    if(full())return;
+    var nav=ev.target.closest?ev.target.closest('[data-view],[data-go]'):null;
+    if(nav){
+      var view=nav.dataset.view||nav.dataset.go;
+      if(LOCKED_VIEWS.indexOf(view)>=0){
+        ev.preventDefault(); ev.stopPropagation();
+        toastPlanos('Esse recurso é do plano completo (R$ 147 / 180 dias). Na demonstração você tem a trilha SEEDF, 1 treino curto e 1 proposta de discursiva.');
+        openPlanos(); return;
+      }
     }
+    var start=ev.target.closest?ev.target.closest('[data-seedf-start]'):null;
+    if(start){
+      var kind=start.dataset.seedfStart;
+      if(kind==='simulado'){
+        ev.preventDefault(); ev.stopPropagation();
+        toastPlanos('O simulado completo de 120 itens é do plano completo. Na demonstração, faça o treino curto por área.');
+        openPlanos(); return;
+      }
+      var usado=false; try{usado=localStorage.getItem(DEMO_TREINO_KEY)==='1'}catch(e){}
+      if(usado){
+        ev.preventDefault(); ev.stopPropagation();
+        toastPlanos('Você já usou o treino curto da demonstração. O plano completo libera treinos ilimitados nas três áreas.');
+        openPlanos(); return;
+      }
+      try{localStorage.setItem(DEMO_TREINO_KEY,'1')}catch(e){}
+    }
+  },true);
+
+  /* --- conferência da licença no servidor (segundo plano) --- */
+  function cloudSession(){var s=readJSON(CLOUD_KEY);return (s&&s.access_token)?s:null}
+  async function freshToken(sess){
+    var expMs=Number(sess.expires_at||0)*1000;
+    if(!expMs||expMs>Date.now()+120000)return sess.access_token;
+    if(!sess.refresh_token)return null;
+    var r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{
+      method:'POST',headers:{'apikey':PUB,'Content-Type':'application/json'},
+      body:JSON.stringify({refresh_token:sess.refresh_token}),cache:'no-store'});
+    if(!r.ok)return null;
+    var data=await r.json();
+    if(!data||!data.access_token)return null;
+    try{localStorage.setItem(CLOUD_KEY,JSON.stringify(data))}catch(e){}
+    return data.access_token;
   }
-  heal();
-  var tries=0;
-  var timer=setInterval(function(){heal();
-    if(++tries===10){clearInterval(timer);
-      timer=setInterval(function(){heal();if(++tries>=25)clearInterval(timer);},2000);}
-  },500);
-  window.addEventListener('pageshow',heal);
-  window.addEventListener('focus',heal);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)heal();});
-  document.addEventListener('DOMContentLoaded',heal);
-  try{
-    var gate=document.getElementById('accessGate');
-    var sum=document.getElementById('accessLevelSummary');
-    var obsPending=false;
-    var obs=new MutationObserver(function(){if(obsPending)return;obsPending=true;requestAnimationFrame(function(){obsPending=false;heal();});});
-    if(gate)obs.observe(gate,{attributes:true,attributeFilter:['class','style']});
-    if(sum)obs.observe(sum,{childList:true,characterData:true,subtree:true});
-  }catch(e){}
-  var install=document.getElementById('installBtn');
-  if(install){install.setAttribute('aria-label','Instalar aplicativo');install.title='Instalar aplicativo';}
+  async function checkLicense(force){
+    if(checking)return;
+    var sess=cloudSession();
+    if(!sess){
+      if(force)toastPlanos('Entre em “Login e nuvem” com o e-mail da compra e depois toque em verificar.');
+      return;
+    }
+    if(!force&&Date.now()-lastCheck<60000&&sess.access_token===lastToken)return;
+    checking=true;
+    var st=$('planosStatus');
+    if(st&&!full())st.textContent='Conferindo sua licença no servidor…';
+    try{
+      var token=await freshToken(sess);
+      if(!token)throw new Error('sessão expirada');
+      var r=await fetch(SB+'/rest/v1/rpc/concursoria_check_license',{
+        method:'POST',
+        headers:{'apikey':PUB,'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+        body:'{}',cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      var data=await r.json();
+      lastCheck=Date.now(); lastToken=sess.access_token;
+      if(isAdmin()){applyState('ADMIN');return}
+      if(data&&data.status==='active'&&data.expires_at){
+        var exp=Date.parse(data.expires_at);
+        try{localStorage.setItem(LIC_KEY,JSON.stringify(
+          {email:data.email||'',plan:data.plan||'seedf2027-completo',expiresAt:exp,checkedAt:Date.now()}))}catch(e){}
+        applyState('COMPLETO',{email:data.email||'',expiresAt:exp});
+        if(force)toastPlanos('Licença ativa até '+fmtDate(exp)+'. Bom estudo!');
+      }else if(data&&(data.status==='expired'||data.status==='suspended')){
+        var exp2=data.expires_at?Date.parse(data.expires_at):0;
+        try{localStorage.setItem(LIC_KEY,JSON.stringify(
+          {email:data.email||'',plan:data.plan||'seedf2027-completo',expiresAt:exp2,checkedAt:Date.now()}))}catch(e){}
+        applyState('EXPIRADO',{email:data.email||'',expiresAt:exp2});
+        if(force)toastPlanos('Licença expirada ou suspensa para este e-mail. Renove para liberar o plano completo.');
+      }else{
+        try{localStorage.removeItem(LIC_KEY)}catch(e){}
+        applyState('DEMO');
+        if(force)toastPlanos('Nenhuma licença encontrada para o e-mail conectado. Confira se é o mesmo e-mail da compra.');
+      }
+    }catch(e){
+      /* Sem rede ou função ainda não instalada: mantém o estado local salvo. */
+      localState();
+      if(force)toastPlanos('Não consegui conferir agora (rede ou servidor). Seu acesso salvo neste aparelho continua valendo.');
+    }finally{checking=false}
+  }
+  window.ctCheckLicense=function(){return checkLicense(true)};
+
+  function idle(fn){
+    if('requestIdleCallback' in window)requestIdleCallback(fn,{timeout:2500});
+    else setTimeout(fn,600);
+  }
+  function wire(){
+    ['planosComprarBtn','planosComprarBtn2'].forEach(function(id){
+      var a=$(id); if(a)a.href=CHECKOUT_URL;
+    });
+    var demo=$('planosDemoBtn'); if(demo)demo.onclick=function(){closePlanos();};
+    var fechar=$('planosFecharBtn'); if(fechar)fechar.onclick=function(){closePlanos();};
+    var abrir=$('planosAbrirBtn'); if(abrir)abrir.onclick=openPlanos;
+    var nav=$('planosNavBtn'); if(nav)nav.onclick=openPlanos;
+    var badge=$('accessPlanBadge'); if(badge){badge.style.cursor='pointer';badge.title='Ver planos';badge.onclick=openPlanos;}
+    var ver=$('planosVerificarBtn'); if(ver)ver.onclick=function(){checkLicense(true)};
+    localState();
+    idle(function(){checkLicense(false)});
+    /* login feito depois da abertura: percebe o token novo sem pesar */
+    var watch=setInterval(function(){
+      var sess=cloudSession();
+      if(sess&&sess.access_token!==lastToken)checkLicense(false);
+    },4000);
+    setTimeout(function(){clearInterval(watch)},180000);
+    window.addEventListener('pageshow',function(){localState();idle(function(){checkLicense(false)})});
+    window.addEventListener('focus',function(){idle(function(){checkLicense(false)})});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire,{once:true});
+  else wire();
 })();
 </script>
 <script id="v55-abertura-final">
@@ -5437,6 +5539,22 @@ function start(){requestAnimationFrame(function(){requestAnimationFrame(function
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>
+<style id="v57-planos-css">
+.planos-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0;text-align:left}
+.plano-card{border:1px solid var(--border,rgba(148,163,184,.35));border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.plano-destaque{border-color:var(--primary,#38bdf8);box-shadow:0 0 0 1px var(--primary,#38bdf8) inset}
+.plano-card h3{margin:0}
+.plano-preco{font-size:30px;font-weight:800;margin:0}
+.plano-preco small{font-size:14px;font-weight:600;opacity:.8}
+.plano-card ul{margin:0;padding-left:18px;display:grid;gap:5px}
+.plano-card .planos-comprar,.plano-card button{margin-top:auto;text-align:center}
+.planos-comprar{display:inline-block;padding:12px 18px;border-radius:14px;text-decoration:none;font-weight:800}
+.plano-nota{font-size:13px;opacity:.9}
+.admin-code{margin-top:16px;text-align:left}
+.admin-code summary{cursor:pointer;font-size:13px;opacity:.75}
+#planosPanel .button-row{flex-wrap:wrap;gap:10px}
+@media(max-width:760px){.planos-cards{grid-template-columns:1fr}}
+</style>
 </body>
 
 </html>
