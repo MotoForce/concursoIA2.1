@@ -2602,6 +2602,16 @@ function vertSplitContent(line){
   if(!l)return [];
   let parts=[l];
   if(l.includes(';'))parts=l.split(/\s*;\s*/);
+  /* Editais reais listam tópicos separados por vírgula: quebra quando há
+     2+ vírgulas e cada pedaço parece tópico (sem número decimal solto). */
+  parts=parts.flatMap(seg=>{
+    const commas=(seg.match(/,/g)||[]).length;
+    if(commas>=2){
+      const cand=seg.split(/\s*,\s*/).map(x=>vertNormalizeLine(x)).filter(x=>x.length>=3);
+      if(cand.length>=3 && cand.every(x=>!/^\d+$/.test(x)))return cand;
+    }
+    return [seg];
+  });
   return parts.map(x=>vertNormalizeLine(x)).filter(x=>x.length>=2);
 }
 function parseEditalText(raw){
@@ -2622,7 +2632,7 @@ function parseEditalText(raw){
   const seen=new Set();
 
   const pushItem=(topic)=>{
-    topic=vertNormalizeLine(topic).replace(/^[,:;.]+|[,:;]+$/g,'').trim();
+    topic=vertNormalizeLine(topic).replace(/^[,:;.]+|[,:;.]+$/g,'').trim();
     if(topic.length<2)return;
     const key=(subject+'|'+topic).toLowerCase();
     if(seen.has(key))return;
@@ -2645,7 +2655,14 @@ function parseEditalText(raw){
       const right=line.slice(colon+1).trim();
       if(vertLooksHeading(left) || (/^[A-ZÀ-Ý][A-Za-zÀ-ÿ0-9 /()\-–—]{3,70}$/.test(left) && right.length>15)){
         subject=vertCleanHeading(left);
-        vertSplitContent(right).forEach(pushItem);
+        let content=right;
+        const colon2=content.indexOf(':');
+        if(colon2>2 && colon2<70){
+          const sub=content.slice(0,colon2).trim();
+          const rest=content.slice(colon2+1).trim();
+          if(rest.length>10 && !/[,;]/.test(sub)) { subject=subject+' • '+vertCleanHeading(sub); content=rest; }
+        }
+        vertSplitContent(content).forEach(pushItem);
         continue;
       }
     }
@@ -2679,7 +2696,7 @@ function renderVerticalizer(){
   $('#vertSubjects').textContent=subjects.length.toLocaleString('pt-BR');
   $('#vertProgressBar').style.width=pct+'%';
   $('#vertProgressLabel').textContent=`${done.toLocaleString('pt-BR')} / ${items.length.toLocaleString('pt-BR')}`;
-  $('#vertExamLabel').textContent=vertData.examName||vertData.sourceName||'Nenhum edital processado';
+  $('#vertExamLabel').textContent=vertData.examName||vertData.sourceName||(items.length?'Edital verticalizado':'Nenhum edital processado');
 
   const sel=$('#vertSubjectFilter'),selected=sel.value;
   sel.innerHTML='<option value="">Todas</option>'+subjects.map(s=>`<option>${esc(s)}</option>`).join('');
@@ -4786,6 +4803,18 @@ small,.muted,.mindmap-source,.mindmap-kpis span,.mindmap-kpis small,.mindmap-lis
   .mindmap-viewer-top h2{font-size:24px!important}
 }
 body.light{--muted:#43597a!important;--line:#b9cadd!important}body.light a{color:#075fa8!important}body.light small,body.light .muted{color:#43597a!important}
+</style>
+
+<style id="v32-verticalizador-mobile">
+@media(max-width:760px){
+  .vert-table-wrap{overflow:visible!important;border:0!important}
+  .vert-table{min-width:0!important;width:100%!important}
+  .vert-table thead{display:none!important}
+  .vert-table tr{display:block!important;margin:0 0 12px!important;padding:12px!important;border:1px solid rgba(140,210,255,.3)!important;border-radius:14px!important;background:#0d2440!important}
+  .vert-table td{display:block!important;border:0!important;padding:4px 0!important;font-size:14px!important}
+  .vert-table td:first-child{color:#9beaff!important;font-weight:800}
+  .vert-table select,.vert-table textarea{width:100%!important;min-width:0!important;margin-top:4px}
+}
 </style>
 </body>
 </html>
