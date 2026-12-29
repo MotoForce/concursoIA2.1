@@ -12,4 +12,4 @@ jobs:
       - name: Deploy Edge Function
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy concursoria-kiwify --project-ref piagfpnjiwpngbikkkfp --no-verify-jwt
+        run: supabase functions deploy concursoria-kiwify --project-ref piagfpnjiwpngbikkkfp --no-verify-jwt --yes
