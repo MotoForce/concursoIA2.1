@@ -4686,7 +4686,7 @@ function initDisc(){
   var text=$('#seedfDiscText');
   try{ var saved=localStorage.getItem('seedf_v30_discursiva'); if(saved&&text)text.value=saved; }catch(e){}
   function upd(){
-    var el=$('#seedfDiscLines'); if(el)el.textContent='≈ '+discLines()+' linhas (meta 20–30)';
+    var el=$('#seedfDiscLines'); if(el)var nl=discLines(); el.textContent='≈ '+nl+(nl===1?' linha':' linhas')+' (meta 20–30)';
     try{localStorage.setItem('seedf_v30_discursiva',text.value)}catch(e){}
   }
   if(text){text.addEventListener('input',upd);upd();}
