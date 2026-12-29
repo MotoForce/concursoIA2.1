@@ -2002,7 +2002,7 @@ body #lv-cloud-open{right:12px!important;bottom:calc(12px + env(safe-area-inset-
   <div class="footer-brand">
     <div>
       <strong>© 2026 Nailson Rodrigues de Lima — ConcursorIA Tech</strong>
-      <small>Todos os direitos reservados. V3.0 — SEEDF 2027 • Suporte: contato@limavirtual.com.br</small>
+      <small>Todos os direitos reservados. V3.0 — SEEDF 2027 • Suporte: contato@limavirtual.com.br <span id="concursoriaCounter" aria-live="polite">· contando acessos…</span></small>
     </div>
     <div class="footer-links">
       <button type="button" data-legal="copyright">Copyright</button>
@@ -4714,6 +4714,39 @@ globalThis.SeedfUI={refresh:refresh,start:start};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 
+</script>
+
+<script data-concursoria-counter="v1">
+/* Contador discreto e próprio (Supabase do produto, sem terceiros, sem IP/cookie).
+   Conta no máximo 1x por sessão do navegador; guarda só o total agregado.
+   Estado sempre visível: contando… -> total, ou indisponível se a função não responder. */
+(function(){
+  'use strict';
+  var el=document.getElementById('concursoriaCounter');
+  if(!el) return;
+  var SB='https://piagfpnjiwpngbikkkfp.supabase.co';
+  var PUB='sb_publishable_G7GV4Yox1KkbjZtjnYxFAQ_kzo9V05a';
+  function show(total){
+    var n=Number(total);
+    if(!isFinite(n)||n<0){ el.textContent='· contador indisponível'; return; }
+    el.textContent='· '+n.toLocaleString('pt-BR')+(n===1?' acesso':' acessos');
+  }
+  function rpc(name){
+    var ctrl=('AbortController' in window)?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort();},8000):null;
+    return fetch(SB+'/rest/v1/rpc/'+name,{method:'POST',
+      headers:{'apikey':PUB,'Authorization':'Bearer '+PUB,'Content-Type':'application/json'},
+      body:'{}',signal:ctrl?ctrl.signal:undefined})
+      .then(function(r){ if(timer)clearTimeout(timer); if(!r.ok)throw new Error('rpc '+r.status); return r.json(); });
+  }
+  var counted=false;
+  try{ counted=sessionStorage.getItem('concursoria_counted')==='1'; }catch(e){}
+  var call=counted?rpc('concursoria_get_page_views'):rpc('concursoria_increment_page_view');
+  call.then(function(total){
+    if(!counted){ try{sessionStorage.setItem('concursoria_counted','1');}catch(e){} }
+    show(total);
+  }).catch(function(){ el.textContent='· contador indisponível'; });
+})();
 </script>
 </body>
 </html>
