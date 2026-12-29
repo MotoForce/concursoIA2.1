@@ -1,9 +1,9 @@
-/* ConcursorIA Tech PWA — v54: rede primeiro, nunca prender versão antiga.
-   Publicar JUNTO com o index.html. Navegação sempre busca a rede;
+/* ConcursorIA Tech PWA — v56: rede primeiro, nunca prender versão antiga.
+   Publicar JUNTO com index.html e banco.js. Navegação sempre busca a rede;
    cache só entra se a rede falhar. */
-const VERSION = 'concursoria-tech-shell-v54-20261229';
+const VERSION = 'concursoria-tech-shell-v56-20261229';
 const ROOT = self.registration.scope;
-const ASSETS = ['', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
+const ASSETS = ['', 'index.html', 'banco.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
   .map(p => new URL('./' + p, ROOT).href);
 
 self.addEventListener('install', event => {
@@ -49,12 +49,12 @@ self.addEventListener('fetch', event => {
   }
 
   const name = url.pathname.split('/').pop();
-  if (!['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'].includes(name)) return;
+  if (!['banco.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'].includes(name)) return;
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request).then(res => {
       if (res.ok) {
         const copy = res.clone();
-        event.waitUntil(caches.open(VERSION).then(cache => cache.put(event.request, copy)));
+        event.waitUntil(caches.open(VERSION).then(cache => cache.put(new URL('./' + name, ROOT).href, copy)));
       }
       return res;
     }))
