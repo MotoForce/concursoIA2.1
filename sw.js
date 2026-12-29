@@ -1,7 +1,7 @@
-/* ConcursorIA Tech PWA — v62: rede primeiro, nunca prender versão antiga.
+/* ConcursorIA Tech PWA — v63: rede primeiro, nunca prender versão antiga.
    Publicar JUNTO com index.html e amostra.js. O banco completo NÃO vai ao site: mora no cofre privado. Navegação sempre busca a rede;
    cache só entra se a rede falhar. */
-const VERSION = 'concursoria-tech-shell-v62-20261229';
+const VERSION = 'concursoria-tech-shell-v63-20261229';
 const ROOT = self.registration.scope;
 const ASSETS = ['', 'index.html', 'amostra.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
   .map(p => new URL('./' + p, ROOT).href);
