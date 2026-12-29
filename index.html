@@ -2267,7 +2267,7 @@ const store={
   }
 };
 const state={questions:store.get('ct_questions',[]),answers:store.get('ct_answers',[]),notes:store.get('ct_notes',{}),lessonDone:store.get('ct_lesson_done',{}),flashcards:store.get('ct_flashcards',[]),flashProgress:store.get('ct_flash_progress',{}),flashFavs:store.get('ct_flash_favs',{}),tracks:store.get('ct_tracks',null),minutes:store.get('ct_minutes',0),current:null};
-/* v56: banco fora do caminho crítico — chega via banco.js após a 1ª pintura. */
+/* v60: amostra pública após a 1ª pintura; banco completo só atrás de login. */
 let BUILTIN_FLASHCARDS=[];
 let __bankReady=false;
 const __bankWaiters=[];
@@ -4734,10 +4734,13 @@ function refresh(){
     document.querySelectorAll('[data-seedf-total],[data-seedf-area]').forEach(function(el){el.textContent='…'});
   }
   var c=counts();
-  document.querySelectorAll('[data-seedf-total]').forEach(function(el){el.textContent=c.total.toLocaleString('pt-BR')});
+  var fullBank=!!(window.__ctBankIsFull&&window.__ctBankIsFull());
+  var show=fullBank?{total:c.total,basicos:c.basicos,complementares:c.complementares,especificos:c.especificos+c.pedagogia+c.orientador}
+                   :{total:808,basicos:220,complementares:268,especificos:320};
+  document.querySelectorAll('[data-seedf-total]').forEach(function(el){el.textContent=show.total.toLocaleString('pt-BR')});
   ['basicos','complementares','especificos'].forEach(function(a){
     document.querySelectorAll('[data-seedf-area="'+a+'"]').forEach(function(el){
-      el.textContent=(a==='especificos'?c.especificos+c.pedagogia+c.orientador:c[a]).toLocaleString('pt-BR');
+      el.textContent=show[a].toLocaleString('pt-BR');
     });
   });
   var target=new Date('2027-05-16T08:00:00-03:00'),days=Math.ceil((target-Date.now())/86400000);
@@ -5311,6 +5314,7 @@ body.sidebar-open #sidebarScrim{pointer-events:auto}
       : {id:'DEMO',label:'Demonstração gratuita',questionLimit:60,expiresAt:0};
     window.CONCURSORIA_ACCESS=access;
     document.documentElement.dataset.accessLevel=access.id.toLowerCase();
+    try{document.dispatchEvent(new CustomEvent('ct-access-change',{detail:access}))}catch(e){}
     document.body.classList.remove('access-locked');
     var badge=$('accessPlanBadge'); if(badge)badge.textContent=access.label;
     var titulo=$('planosTitulo'), status=$('planosStatus'), gateStatus=$('planosGateStatus');
@@ -5531,33 +5535,152 @@ body.sidebar-open #sidebarScrim{pointer-events:auto}
 })();
 </script>
 
-<script id="v56-banco-adiado">
-/* v56: busca banco.js só depois da primeira pintura e interpreta as
-   4 fatias em tempo ocioso — clique de menu/home nunca espera o banco. */
+<script id="v60-conteudo-privado">
+/* ===== v60: conteúdo atrás de login =====
+   Amostra pública (amostra.js, 70 núcleos) após a 1ª pintura.
+   Banco completo (1.808) só com licença ativa ou administração:
+   a Edge Function concursoria-banco confere no servidor e devolve
+   URL assinada de curta duração. Completo fica em cache no aparelho
+   (IndexedDB) para uso offline; expirado volta à amostra sem apagar
+   progresso. Nada disso entra no caminho crítico da abertura. */
 (function(){
 'use strict';
-var tries=0;
-function idle(fn){if('requestIdleCallback' in window)requestIdleCallback(fn,{timeout:600});else setTimeout(fn,0)}
-function parseParts(parts){
-  var out=[],i=0;
-  (function step(){
-    if(i>=parts.length){if(window.__ctSetBank)window.__ctSetBank(out);return}
-    try{out=out.concat(JSON.parse(parts[i]))}catch(e){}
-    i++;idle(step);
-  })();
+var SB='https://piagfpnjiwpngbikkkfp.supabase.co';
+var PUB='sb_publishable_G7GV4Yox1KkbjZtjnYxFAQ_kzo9V05a';
+var CLOUD_KEY='lv-cloud-auth-concursoria';
+var sample=null, fullLoaded=false, fetching=false, sampleTries=0;
+window.__ctBankIsFull=function(){return fullLoaded};
+
+function access(){return window.CONCURSORIA_ACCESS||{id:'DEMO'}}
+function fullAccess(){var a=access();return a.id==='COMPLETO'||a.id==='ADMIN'}
+function readJSON(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function toastMsg(t){try{if(window.toast)toast(t)}catch(e){}}
+
+/* --- cache do banco completo no aparelho (IndexedDB) --- */
+function idb(fn){
+  return new Promise(function(resolve){
+    try{
+      var req=indexedDB.open('concursoria-banco',1);
+      req.onupgradeneeded=function(){req.result.createObjectStore('kv')};
+      req.onerror=function(){resolve(null)};
+      req.onsuccess=function(){
+        var db=req.result;
+        try{fn(db,function(v){try{db.close()}catch(e){} resolve(v)})}
+        catch(e){resolve(null)}
+      };
+    }catch(e){resolve(null)}
+  });
 }
-function load(){
+function cacheGet(){return idb(function(db,done){
+  var r=db.transaction('kv','readonly').objectStore('kv').get('banco-completo');
+  r.onsuccess=function(){done(r.result||null)}; r.onerror=function(){done(null)};
+})}
+function cachePut(text){return idb(function(db,done){
+  var tx=db.transaction('kv','readwrite');
+  tx.objectStore('kv').put(text,'banco-completo');
+  tx.oncomplete=function(){done(true)}; tx.onerror=function(){done(false)};
+})}
+function cacheDel(){return idb(function(db,done){
+  var tx=db.transaction('kv','readwrite');
+  tx.objectStore('kv').delete('banco-completo');
+  tx.oncomplete=function(){done(true)}; tx.onerror=function(){done(false)};
+})}
+
+function applyBank(cards,isFull){
+  fullLoaded=!!isFull;
+  if(window.__ctSetBank)window.__ctSetBank(cards);
+  if(window.__ctUpdateAccessSurfaces)try{window.__ctUpdateAccessSurfaces()}catch(e){}
+}
+function applySample(){ if(sample&&!fullLoaded)applyBank(sample,false); }
+
+/* --- amostra pública --- */
+function loadSample(){
   var sc=document.createElement('script');
-  sc.src='banco.js?v=59';sc.async=true;
-  sc.onload=function(){parseParts(window.__CT_BANK_PARTS__||[])};
+  sc.src='amostra.js?v=60'; sc.async=true;
+  sc.onload=function(){
+    sample=window.__CT_BANK_SAMPLE__||[];
+    if(!fullLoaded)applyBank(sample,false);
+    maybeLoadFull();
+  };
   sc.onerror=function(){
-    tries++;
-    if(tries<=5)setTimeout(load,2500);
-    else if(window.toast)toast('Não foi possível carregar o banco de questões. Verifique a conexão e recarregue a página.');
+    sampleTries++;
+    if(sampleTries<=5)setTimeout(loadSample,2500);
+    else toastMsg('Não foi possível carregar a amostra de estudo. Verifique a conexão e recarregue a página.');
   };
   document.head.appendChild(sc);
 }
-function start(){requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(load,0)})})}
+
+/* --- banco completo: servidor confere, URL assinada entrega --- */
+async function freshToken(){
+  var sess=readJSON(CLOUD_KEY);
+  if(!sess||!sess.access_token)return null;
+  var expMs=Number(sess.expires_at||0)*1000;
+  if(!expMs||expMs>Date.now()+120000)return sess.access_token;
+  if(!sess.refresh_token)return null;
+  var r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{
+    method:'POST',headers:{'apikey':PUB,'Content-Type':'application/json'},
+    body:JSON.stringify({refresh_token:sess.refresh_token}),cache:'no-store'});
+  if(!r.ok)return null;
+  var data=await r.json();
+  if(!data||!data.access_token)return null;
+  try{localStorage.setItem(CLOUD_KEY,JSON.stringify(data))}catch(e){}
+  return data.access_token;
+}
+async function fetchFull(){
+  var token=await freshToken();
+  if(!token)throw new Error('sem-login');
+  var r=await fetch(SB+'/functions/v1/concursoria-banco',{
+    method:'POST',
+    headers:{'apikey':PUB,'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+    body:'{}',cache:'no-store'});
+  if(r.status===403)throw new Error('sem-licenca');
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  var data=await r.json();
+  if(!data||!data.url)throw new Error('resposta-invalida');
+  var rf=await fetch(data.url,{cache:'no-store'});
+  if(!rf.ok)throw new Error('HTTP '+rf.status);
+  var text=await rf.text();
+  var cards=JSON.parse(text);
+  if(!Array.isArray(cards)||cards.length<1000)throw new Error('banco-invalido');
+  return {cards:cards,text:text};
+}
+async function maybeLoadFull(){
+  if(fullLoaded||fetching||!fullAccess())return;
+  fetching=true;
+  try{
+    var cached=await cacheGet();
+    if(cached){
+      try{
+        var cards=JSON.parse(cached);
+        if(Array.isArray(cards)&&cards.length>=1000){applyBank(cards,true);return}
+      }catch(e){}
+    }
+    toastMsg('Carregando seu conteúdo completo…');
+    var got=await fetchFull();
+    applyBank(got.cards,true);
+    cachePut(got.text);
+    toastMsg('Conteúdo completo carregado. Bom estudo!');
+  }catch(e){
+    if(e&&e.message==='sem-login')
+      toastMsg('Entre em “Login e nuvem” com o e-mail da compra para carregar o conteúdo completo.');
+    else if(e&&e.message==='sem-licenca')
+      toastMsg('Licença não encontrada para esta conta. Confira o e-mail da compra.');
+    else
+      toastMsg('Não consegui carregar o conteúdo completo agora. Verifique a conexão e recarregue a página.');
+  }finally{fetching=false}
+}
+window.__ctLoadFullBank=maybeLoadFull;
+
+document.addEventListener('ct-access-change',function(ev){
+  var a=(ev&&ev.detail)||access();
+  if(a.id==='COMPLETO'||a.id==='ADMIN'){maybeLoadFull()}
+  else{
+    if(fullLoaded&&sample)applyBank(sample,false);
+    if(a.id==='EXPIRADO')cacheDel();
+  }
+});
+
+function start(){requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(loadSample,0)})})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>

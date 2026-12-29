@@ -1,9 +1,9 @@
-/* ConcursorIA Tech PWA — v59: rede primeiro, nunca prender versão antiga.
-   Publicar JUNTO com index.html e banco.js. Navegação sempre busca a rede;
+/* ConcursorIA Tech PWA — v60: rede primeiro, nunca prender versão antiga.
+   Publicar JUNTO com index.html e amostra.js. O banco completo NÃO vai ao site: mora no cofre privado. Navegação sempre busca a rede;
    cache só entra se a rede falhar. */
-const VERSION = 'concursoria-tech-shell-v59-20261229';
+const VERSION = 'concursoria-tech-shell-v60-20261229';
 const ROOT = self.registration.scope;
-const ASSETS = ['', 'index.html', 'banco.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
+const ASSETS = ['', 'index.html', 'amostra.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
   .map(p => new URL('./' + p, ROOT).href);
 
 self.addEventListener('install', event => {
@@ -49,7 +49,7 @@ self.addEventListener('fetch', event => {
   }
 
   const name = url.pathname.split('/').pop();
-  if (!['banco.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'].includes(name)) return;
+  if (!['amostra.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'].includes(name)) return;
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request).then(res => {
       if (res.ok) {
