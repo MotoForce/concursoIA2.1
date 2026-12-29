@@ -4816,5 +4816,205 @@ body.light{--muted:#43597a!important;--line:#b9cadd!important}body.light a{color
   .vert-table select,.vert-table textarea{width:100%!important;min-width:0!important;margin-top:4px}
 }
 </style>
+<style id="v50-auditoria-temas">
+/* ============================================================
+   V3.0 — Auditoria completa de contraste (29/12/2026)
+   Causa raiz do defeito no modo claro: ~100 regras com fundo
+   escuro fixo e texto herdando --text (que escurece no claro).
+   Correção sistemática: superfícies claras + texto escuro +
+   normalização de descendentes, em todas as visões.
+   Meta: WCAG AA (4,5:1 texto normal) nos dois temas.
+   ============================================================ */
+
+/* ---------- Tema claro: variáveis ---------- */
+body.light{
+  --bg:#eef4fb;--surface:#ffffff;--surface2:#f2f7fc;
+  --line:#a9bfd6;--text:#10233d;--muted:#3d5676;
+  --primary:#0369a1;--primary2:#6d28d9;
+  --good:#047857;--bad:#be123c;--warn:#b45309;
+  --shadow:0 16px 40px rgba(33,62,96,.12);
+  background:radial-gradient(circle at 80% -10%,rgba(3,105,161,.10),transparent 26%),var(--bg);
+  color:var(--text);
+}
+body.light a{color:#075fa8!important}
+body.light a:hover,body.light a:focus{color:#0c4a6e!important}
+body.light .eyebrow{color:#0369a1!important}
+body.light code{color:#075985!important}
+body.light small,body.light .muted{color:#3d5676!important}
+body.light ::placeholder{color:#5b718c!important;opacity:1}
+
+/* ---------- Tema claro: estrutura ---------- */
+body.light .topbar{background:rgba(238,244,251,.94)!important;border-bottom-color:#c3d4e6}
+body.light .sidebar{background:rgba(255,255,255,.75)!important;border-right-color:#c3d4e6}
+body.light .nav-item{color:#3d5676}
+body.light .nav-item:hover,body.light .nav-item.active{background:linear-gradient(90deg,rgba(3,105,161,.14),rgba(109,40,217,.08));color:#0c3a5e}
+body.light .status-pill{color:#3d5676;border-color:#a9bfd6}
+body.light .brand-text strong span{color:#0369a1}
+body.light .brand-text strong em{color:#6d28d9}
+
+/* ---------- Tema claro: superfícies (todas as visões) ---------- */
+body.light .panel,body.light .card,body.light .stat,body.light .mini-card,
+body.light .hero,body.light .task,body.light .review-item,body.light .error-item,
+body.light .flash-summary>div,body.light .study-card,body.light .premium-flashcard,
+body.light .q-bank-chip,body.light .mock-clock,body.light .question-kpis>div,
+body.light .premium-question,body.light .mock-preset,body.light .result-grid>div,
+body.light .review-answer,body.light .source-card,body.light .error-analysis,
+body.light .correct-analysis,body.light .lesson-progress-wrap,body.light .learning-step,
+body.light .lesson-card,body.light .practice-box,body.light .exercise-feedback,
+body.light .lesson-action,body.light .session-plan div,body.light .app-footer,
+body.light .legal-dialog,body.light .legal-head,body.light .legal-actions,
+body.light .bank-quality-row>div,body.light .ped-hero,body.light .ped-kpis>div,
+body.light .ped-card,body.light .transform-flow>div,body.light .essay-tip,
+body.light .ped-writing-feedback,body.light .motivacao28,
+body.light .mindmap-kpis>div,body.light .mindmap-method,body.light .mindmap-viewer,
+body.light .mindmap-list-panel,body.light .mindmap-learning>div,body.light .mindmap-source,
+body.light .access-card,body.light .access-form,body.light .a11y-panel-shell,
+body.light .a11y-footer,body.light .video-card,body.light .video-meta-grid>div,
+body.light .video-study-block,body.light .video-no-source,body.light .teacher-panel-shell,
+body.light .explanation,body.light .scorebox,body.light .mini-exercise,
+body.light .seedf-item,body.light .seedf-feedback,body.light .seedf-prompt,
+body.light dialog,body.light .toast{
+  background:linear-gradient(145deg,#ffffff,#f2f7fc)!important;
+  color:#10233d!important;border-color:#b9cadd!important;
+}
+body.light .hero p{color:#2e4a6b!important}
+body.light .hero mark{background:#bae6fd!important;color:#0c4a6e!important}
+body.light .lesson .lead{color:#2e4a6b!important}
+body.light .lesson .highlight{background:rgba(3,105,161,.08)}
+body.light .lesson .critical{background:rgba(109,40,217,.08);border-color:rgba(109,40,217,.35)}
+body.light .check-grid{color:#2e4a6b!important}
+body.light .motivacao28-head p{color:#3d5676!important}
+
+/* descendentes com cor clara fixa dentro de superfícies claras */
+body.light .learning-step b,body.light .lesson-evidence strong,body.light .flash-depth b,
+body.light .flash-figure-legend b,body.light .bank-quality-row b,body.light .ped-flash-strip b,
+body.light .mindmap-source b,body.light .legal-body h3{color:#10233d!important}
+body.light .practice-box li,body.light .ped-card p,body.light .legal-body p,body.light .legal-body li,
+body.light .access-form p,body.light .mm-branch p{color:#223c5c!important}
+body.light .lesson-progress-head b,body.light .session-plan b,body.light .q-bank-chip b,
+body.light .mock-clock strong,body.light .explanation .answer-key,body.light .ped-card summary,
+body.light .legal-callout,body.light .flash-memory-hook b,body.light .flash-memory-hook span,
+body.light .flash-figure-caption b,body.light .flash-figure-caption span,
+body.light .flash-depth,body.light .flash-figure-legend,body.light .lesson-figure-caption,
+body.light .learning-step::after,body.light .mm-branch b,body.light .mindmap-learning span,
+body.light .q-position span{color:#075985!important}
+body.light .flash-hint{color:#92400e!important}
+body.light .flash-progressline>span{color:#5b21b6!important}
+body.light .flash-copy .eyebrow{color:#0369a1!important}
+body.light .quality-seal{color:#065f46!important}
+body.light .quality-seal.warn{color:#92400e!important}
+body.light .q-quality-badge{color:#065f46!important}
+body.light .access-form .eyebrow{color:#0369a1!important}
+
+/* ---------- Tema claro: chips, badges, tags ---------- */
+body.light .badge,body.light .ped-df-badge,body.light .ped-card .ped-tags span,
+body.light .ped-principles span,body.light .mindmap-method-flow span,
+body.light .video-flow span,body.light .video-progress-badge,body.light .mini-tag-list span,
+body.light .flash-associations .assoc-chip,body.light .premium-question .option b{
+  background:#e0f2fe!important;color:#075985!important;border-color:#7dd3fc!important;
+}
+body.light .subject-count{background:#eef4fb!important;color:#3d5676!important}
+
+/* ---------- Tema claro: botões ---------- */
+body.light .primary{background:linear-gradient(135deg,#0369a1,#6d28d9)!important;color:#ffffff!important}
+body.light .secondary{background:#e2eefb!important;color:#12365a!important;border:1px solid #a9bfd6!important}
+body.light .ghost,body.light .icon-btn{background:#ffffff!important;color:#12365a!important;border:1px solid #a9bfd6!important}
+body.light .danger{background:#ffe4e6!important;color:#9f1239!important;border:1px solid #fda4af!important}
+body.light .text-btn{color:#0369a1!important}
+body.light .footer-links button{background:#e2eefb!important;color:#12365a!important;border:1px solid #a9bfd6!important}
+body.light .mock-grid button{background:#ffffff!important;color:#12365a!important;border:1px solid #a9bfd6!important}
+body.light .mock-grid button.answered{background:#bae6fd!important;color:#0c4a6e!important}
+body.light .mock-grid button.active{background:#0369a1!important;color:#ffffff!important}
+body.light .mindmap-list-item{background:#ffffff!important;color:#10233d!important;border-color:#b9cadd!important}
+body.light .mindmap-list-item.active{background:#e0f2fe!important;border-color:#0284c7!important}
+body.light .mindmap-list-item span{color:#3d5676!important}
+body.light .accessibility-trigger{background:#e2eefb!important;color:#12365a!important;border:1px solid #a9bfd6!important}
+body.light .a11y-control{background:#ffffff!important;color:#12365a!important;border:1px solid #a9bfd6!important}
+body.light .a11y-control.active{background:#e0f2fe!important;color:#0c4a6e!important}
+body.light .a11y-shortcuts kbd{background:#e2eefb!important;color:#12365a!important}
+body.light .video-file-picker{background:#e2eefb!important;color:#12365a!important}
+body.light .ped-source-links a{background:#e0f2fe!important;color:#075985!important}
+body.light button:disabled{opacity:.55}
+
+/* ---------- Tema claro: formulários ---------- */
+body.light input,body.light select,body.light textarea,
+body.light .filterbar select,body.light .filterbar input,body.light .form-grid select,
+body.light .form-grid input,body.light .page-head select,body.light .notes textarea,
+body.light .flash-filters select,body.light .flash-filters input,
+body.light .ped-toolbar select,body.light .ped-toolbar input,
+body.light .mindmap-toolbar select,body.light .mindmap-toolbar input,
+body.light .mini-exercise textarea,body.light .ped-practice textarea,
+body.light .token-panel input,body.light dialog input,body.light dialog textarea,
+body.light dialog select,body.light .seedf-label select,body.light .seedf-label textarea{
+  background:#ffffff!important;color:#10233d!important;border:1px solid #94a9c4!important;
+}
+body.light label{color:#2e4a6b}
+
+/* ---------- Tema claro: questões, estados, revisão ---------- */
+body.light .option{background:#ffffff!important;color:#10233d!important;border:1px solid #a9bfd6!important}
+body.light .option:hover,body.light .premium-question .option:hover{background:#eef6fd!important;border-color:#0284c7!important}
+body.light .option.correct{background:#dcfce7!important;border-color:#047857!important;color:#14532d!important}
+body.light .option.wrong{background:#ffe4e6!important;border-color:#be123c!important;color:#881337!important}
+body.light .rate-known{background:#dcfce7!important;color:#065f46!important;border-color:#34d399!important}
+body.light .rate-review{background:#fef3c7!important;color:#92400e!important;border-color:#fbbf24!important}
+body.light .rate-unknown{background:#ffe4e6!important;color:#9f1239!important;border-color:#fb7185!important}
+body.light .seedf-feedback.ok{outline-color:#047857!important}
+body.light .seedf-feedback.bad{outline-color:#be123c!important}
+
+/* ---------- Tema claro: progresso, tabelas, mapas ---------- */
+body.light .progress,body.light .mini-progress,body.light .mock-progress,
+body.light .lesson-progress{background:#dbe7f3!important}
+body.light .vert-table th{background:#e2eefb!important;color:#12365a!important}
+body.light .vert-table td{color:#10233d!important}
+body.light .vert-table-wrap{border-color:#b9cadd!important}
+@media(max-width:760px){
+  body.light .vert-table tr{background:#ffffff!important;border-color:#b9cadd!important}
+  body.light .vert-table td:first-child{color:#0369a1!important}
+}
+body.light .mindmap-canvas{background:linear-gradient(160deg,#f2f7fc,#e2eefb)!important;border-color:#a9bfd6!important}
+body.light .mm-branch{background:#ffffff!important;border-color:#a9bfd6!important}
+body.light .mm-center{background:linear-gradient(145deg,#0369a1,#6d28d9)!important;color:#ffffff!important}
+body.light .mm-center span,body.light .mm-center strong{color:#ffffff!important}
+body.light .mindmap-canvas.recall .mm-branch::after{background:rgba(226,238,251,.88)!important;color:#0c4a6e!important}
+body.light .mini-thumb{background:#e2eefb!important}
+body.light .lesson-figure,body.light .flash-illustration{
+  background:radial-gradient(circle at 50% 30%,rgba(3,105,161,.14),transparent 40%),linear-gradient(160deg,#e0f2fe,#eef4fb)!important;
+  border-color:#a9bfd6!important;color:#10233d!important;
+}
+body.light .flash-illustration::after{background:rgba(255,255,255,.85)!important;color:#075985!important;border-color:#7dd3fc!important}
+body.light .access-visual{background:radial-gradient(circle at 85% 10%,rgba(109,40,217,.14),transparent 32%),linear-gradient(145deg,#e0f2fe,#eef4fb)!important}
+body.light .video-card-cover,body.light .video-external-preview{
+  background:radial-gradient(circle at 80% 15%,rgba(109,40,217,.16),transparent 32%),linear-gradient(145deg,#e0f2fe,#eef4fb)!important;
+  color:#10233d!important;
+}
+/* palco de vídeo permanece escuro de propósito (mídia) */
+body.light .video-stage{background:#02070d!important}
+
+/* ---------- Tema escuro: reforços de AA ---------- */
+body:not(.light){--muted:#c3d5e8}
+body:not(.light) ::placeholder{color:#9db4cc!important;opacity:1}
+body:not(.light) button:disabled{opacity:.6}
+
+/* ---------- Acessibilidade: foco visível nos dois temas ---------- */
+:focus-visible{outline:3px solid #f59e0b!important;outline-offset:2px!important}
+button{white-space:normal;overflow-wrap:anywhere}
+img{max-width:100%}
+html,body{overflow-x:hidden;max-width:100%}
+
+/* ---------- Alto contraste continua mandando ---------- */
+html.a11y-high-contrast body,html.a11y-high-contrast .panel,html.a11y-high-contrast .topbar,
+html.a11y-high-contrast .sidebar,html.a11y-high-contrast .card,html.a11y-high-contrast .lesson-card,
+html.a11y-high-contrast .ped-card,html.a11y-high-contrast .mindmap-viewer,
+html.a11y-high-contrast .mindmap-list-panel,html.a11y-high-contrast dialog{
+  background:#000!important;color:#fff!important;border-color:#fff!important;
+}
+html.a11y-high-contrast button,html.a11y-high-contrast input,html.a11y-high-contrast select,
+html.a11y-high-contrast textarea{background:#000!important;color:#fff!important;border:1px solid #fff!important}
+html.a11y-high-contrast a{color:#ffff00!important}
+html.a11y-high-contrast h1,html.a11y-high-contrast h2,html.a11y-high-contrast h3,
+html.a11y-high-contrast p,html.a11y-high-contrast li,html.a11y-high-contrast small,
+html.a11y-high-contrast span,html.a11y-high-contrast label{color:#fff!important}
+</style>
 </body>
+
 </html>
