@@ -5548,7 +5548,7 @@ function parseParts(parts){
 }
 function load(){
   var sc=document.createElement('script');
-  sc.src='banco.js?v=58';sc.async=true;
+  sc.src='banco.js?v=59';sc.async=true;
   sc.onload=function(){parseParts(window.__CT_BANK_PARTS__||[])};
   sc.onerror=function(){
     tries++;
@@ -5834,6 +5834,315 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   else wire();
 })();
 </script>
+
+<style id="v59-painel-admin-css">
+#adminNavBtn[hidden]{display:none!important}
+.admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+.admin-stat{padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.admin-stat span,.admin-stat small{display:block;color:var(--muted)}
+.admin-stat strong{display:block;font-size:28px;margin:4px 0}
+.admin-filtros{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.admin-filtros input,.admin-filtros select{background:#0a1b33;color:var(--text);
+  border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0;flex:1 1 180px}
+body.light .admin-filtros input,body.light .admin-filtros select{background:#f7f9fc}
+.admin-lista{display:grid;gap:10px}
+.admin-lic{padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--surface2)}
+.admin-lic b{word-break:break-all}
+.admin-lic small{display:block;color:var(--muted);margin-top:3px;word-break:break-all}
+.admin-lic .admin-badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;
+  font-weight:800;background:#173457;color:#bfefff;margin-left:8px;vertical-align:middle}
+.admin-lic.vence-logo{border-color:rgba(255,199,87,.65)}
+.admin-lic .admin-alerta{color:#ffc857;font-weight:800}
+body.light .admin-lic .admin-alerta{color:#92600a}
+.admin-valuation{display:grid;gap:10px;margin-top:14px}
+.admin-valuation .admin-faixa{padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--surface2)}
+.admin-valuation .admin-faixa strong{font-size:20px}
+@media(max-width:760px){.admin-stats{grid-template-columns:1fr 1fr}}
+</style>
+
+<script id="v59-painel-admin">
+/* ===== v59: painel administrativo (uso interno) =====
+   Visível só em estado ADMIN (código de administração local ou e-mail
+   admin autenticado); some no "testar como aluno". A lista de licenças
+   vem só do servidor (RPC concursoria_admin_licenses), que só responde
+   ao e-mail admin autenticado — aluno/demonstração recebem "forbidden"
+   e nenhuma linha. Busca sob demanda ao abrir: nada na abertura.
+   Valuation aqui dentro é material interno, nunca vitrine pública. */
+(function(){
+  'use strict';
+  var SB='https://piagfpnjiwpngbikkkfp.supabase.co';
+  var PUB='sb_publishable_G7GV4Yox1KkbjZtjnYxFAQ_kzo9V05a';
+  var CLOUD_KEY='lv-cloud-auth-concursoria';
+  var PRECO=147, DIA=864e5;
+  var licencas=null, carregando=false;
+
+  function $(id){return document.getElementById(id)}
+  function readJSON(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+  function isAdminState(){
+    var a=window.CONCURSORIA_ACCESS;
+    return !!(a&&a.id==='ADMIN');
+  }
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function fmtDate(iso){
+    var ms=Date.parse(iso||''); if(!ms)return '—';
+    try{return new Date(ms).toLocaleDateString('pt-BR')}catch(e){return '—'}
+  }
+  function fmtBRL(v){
+    try{return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+    catch(e){return 'R$ '+v}
+  }
+  /* status efetivo: ativa vencida conta como expirada */
+  function statusEfetivo(lic,agora){
+    var exp=Date.parse(lic.expires_at||'')||0;
+    if(lic.status==='active'&&exp>agora)return 'active';
+    if(lic.status==='suspended'||lic.status==='refunded')return 'suspended';
+    return 'expired';
+  }
+  function stats(lista,agora){
+    agora=agora||Date.now();
+    var s={total:lista.length,ativas:0,expiradas:0,suspensas:0,
+           receitaEstimada:0,vencendo30:0};
+    lista.forEach(function(lic){
+      var st=statusEfetivo(lic,agora);
+      if(st==='active'){
+        s.ativas++;
+        if(String(lic.origin||'').toLowerCase()==='kiwify')s.receitaEstimada+=PRECO;
+        var exp=Date.parse(lic.expires_at||'')||0;
+        if(exp-agora<=30*DIA)s.vencendo30++;
+      }else if(st==='suspended')s.suspensas++;
+      else s.expiradas++;
+    });
+    return s;
+  }
+
+  /* --- injeta botão no menu + vista do painel (uma vez) --- */
+  function inject(){
+    var nav=$('nav'), main=document.querySelector('.main');
+    if(!nav||!main)return false;
+    if(!$('adminNavBtn')){
+      var btn=document.createElement('button');
+      btn.id='adminNavBtn'; btn.type='button'; btn.className='nav-item';
+      btn.dataset.view='admin';
+      btn.innerHTML='⚙ <span>Painel administrativo</span>';
+      btn.hidden=true;
+      btn.onclick=function(){openPanel()};
+      nav.appendChild(btn);
+    }
+    if(!$('admin')){
+      var sec=document.createElement('section');
+      sec.className='view'; sec.id='admin';
+      sec.innerHTML=
+        '<div class="page-head"><div>'
+        +'<span class="eyebrow">USO INTERNO</span>'
+        +'<h1>Painel administrativo</h1>'
+        +'<p>Licenças e valuation do ConcursorIA. Só a administração vê esta tela; '
+        +'a lista vem do servidor e só responde ao login de administração.</p></div>'
+        +'<button id="adminAtualizarBtn" class="secondary" type="button">Atualizar</button></div>'
+        +'<p id="adminStatus" role="status">Abra o painel para carregar as licenças.</p>'
+        +'<div class="admin-stats">'
+        +'<div class="admin-stat"><span>Licenças ativas</span><strong id="adminAtivas">—</strong><small id="adminVencendo"></small></div>'
+        +'<div class="admin-stat"><span>Expiradas</span><strong id="adminExpiradas">—</strong><small>inclui ativa vencida</small></div>'
+        +'<div class="admin-stat"><span>Suspensas</span><strong id="adminSuspensas">—</strong><small>reembolso/chargeback</small></div>'
+        +'<div class="admin-stat"><span>Total</span><strong id="adminTotal">—</strong><small>todas as origens</small></div>'
+        +'</div>'
+        +'<div class="panel"><h2>Receita estimada</h2>'
+        +'<p><strong id="adminReceita">—</strong></p>'
+        +'<p class="muted">Estimativa bruta: licenças ativas de origem Kiwify × R$ 147. '
+        +'Antes de taxas da plataforma e reembolsos; compra de teste do dono, se estiver '
+        +'na lista, não é receita real.</p></div>'
+        +'<div class="admin-filtros">'
+        +'<input id="adminBusca" type="search" placeholder="Buscar por e-mail ou pedido" aria-label="Buscar licença">'
+        +'<select id="adminFiltro" aria-label="Filtrar por status">'
+        +'<option value="">Todos os status</option>'
+        +'<option value="active">Ativas</option>'
+        +'<option value="expired">Expiradas</option>'
+        +'<option value="suspended">Suspensas</option>'
+        +'</select></div>'
+        +'<div id="adminLista" class="admin-lista"></div>'
+        +'<div class="panel" style="margin-top:18px"><h2>Valuation (interno)</h2>'
+        +'<p class="muted">Estimativa de Muse, não é laudo. Sem cliente pagante real até aqui: '
+        +'a compra de teste do dono provou o ciclo, mas não conta como receita nem como validação comercial.</p>'
+        +'<div class="admin-valuation">'
+        +'<div class="admin-faixa"><span>Hoje, ciclo comercial provado</span><br>'
+        +'<strong>R$ 55–100 mil</strong>'
+        +'<small>808 núcleos SEEDF + acervo, checkout/licença/webhook/Google provados ponta a ponta; '
+        +'sem venda real, sem revisão docente e com o banco ainda público. Acima da faixa dos lotes '
+        +'(R$ 45–90 mil) pelo risco comercial já retirado, sem inflar: o que falta é cliente.</small></div>'
+        +'<div class="admin-faixa"><span>Com piloto pago validado nas inscrições (26/01–08/03/2027)</span><br>'
+        +'<strong>R$ 90–160 mil</strong>'
+        +'<small>Premissas: primeiras vendas reais a R$ 147, revisão docente amostral feita e '
+        +'licença individual operando sem atrito.</small></div>'
+        +'<div class="admin-faixa"><span>Teto sazonal até a objetiva (16/05/2027)</span><br>'
+        +'<strong>valor cai depois da prova</strong>'
+        +'<small>O ativo é o edital vigente: sem próximo edital ancorado, a faixa volta a ser a de '
+        +'um sistema de concursos genérico. Vender a janela, não o calendário inteiro.</small></div>'
+        +'</div>'
+        +'<h3>Degraus que sobem o valor</h3>'
+        +'<ul><li>Primeiras vendas reais (piloto pago na janela de inscrições).</li>'
+        +'<li>Revisão docente amostral dos 808 núcleos novos.</li>'
+        +'<li>Conteúdo atrás de login (banco fora do arquivo público).</li>'
+        +'<li>Próximo edital ancorado antes de a objetiva de 16/05/2027 passar.</li></ul>'
+        +'</div>';
+      main.appendChild(sec);
+      $('adminAtualizarBtn').onclick=function(){load(true)};
+      $('adminBusca').oninput=renderList;
+      $('adminFiltro').onchange=renderList;
+    }
+    return true;
+  }
+
+  function setStatus(texto){
+    var n=$('adminStatus'); if(n)n.textContent=texto;
+  }
+
+  function renderStats(){
+    if(!licencas)return;
+    var s=stats(licencas);
+    $('adminAtivas').textContent=s.ativas;
+    $('adminExpiradas').textContent=s.expiradas;
+    $('adminSuspensas').textContent=s.suspensas;
+    $('adminTotal').textContent=s.total;
+    $('adminVencendo').textContent=s.vencendo30
+      ? s.vencendo30+' vencendo em até 30 dias' : 'nenhuma vencendo em 30 dias';
+    $('adminReceita').textContent=fmtBRL(s.receitaEstimada)
+      +' ('+s.ativas+' ativa'+(s.ativas===1?'':'s')+' no total)';
+  }
+
+  var ROTULO={active:'Ativa',expired:'Expirada',suspended:'Suspensa'};
+  function renderList(){
+    var box=$('adminLista'); if(!box||!licencas)return;
+    var agora=Date.now();
+    var busca=($('adminBusca').value||'').trim().toLowerCase();
+    var filtro=$('adminFiltro').value||'';
+    var visiveis=licencas.filter(function(lic){
+      if(filtro&&statusEfetivo(lic,agora)!==filtro)return false;
+      if(busca&&(String(lic.email||'').toLowerCase().indexOf(busca)<0
+        &&String(lic.kiwify_order_id||'').toLowerCase().indexOf(busca)<0))return false;
+      return true;
+    });
+    if(!licencas.length){
+      box.innerHTML='<div class="admin-lic">Nenhuma licença cadastrada ainda. '
+        +'A primeira compra aprovada no Kiwify cria a primeira licença sozinha.</div>';
+      return;
+    }
+    if(!visiveis.length){
+      box.innerHTML='<div class="admin-lic">Nenhuma licença com esse filtro/busca.</div>';
+      return;
+    }
+    box.innerHTML=visiveis.map(function(lic){
+      var st=statusEfetivo(lic,agora);
+      var exp=Date.parse(lic.expires_at||'')||0;
+      var venceLogo=st==='active'&&exp-agora<=30*DIA;
+      var dias=Math.ceil((exp-agora)/DIA);
+      return '<div class="admin-lic'+(venceLogo?' vence-logo':'')+'">'
+        +'<b>'+esc(lic.email)+'</b>'
+        +'<span class="admin-badge">'+ROTULO[st]+'</span>'
+        +(venceLogo?'<span class="admin-alerta"> vence em '+dias+' dia'+(dias===1?'':'s')+'</span>':'')
+        +'<small>Plano: '+esc(lic.plan||'seedf2027-completo')
+        +' • Origem: '+esc(lic.origin||'—')+'</small>'
+        +'<small>Início: '+fmtDate(lic.starts_at)+' • Validade: '+fmtDate(lic.expires_at)+'</small>'
+        +(lic.kiwify_order_id?'<small>Pedido Kiwify: '+esc(lic.kiwify_order_id)+'</small>':'')
+        +'</div>';
+    }).join('');
+  }
+
+  function render(){
+    renderStats(); renderList();
+  }
+
+  /* --- dados só do servidor, sob demanda --- */
+  function cloudSession(){var s=readJSON(CLOUD_KEY);return (s&&s.access_token)?s:null}
+  async function freshToken(sess){
+    var expMs=Number(sess.expires_at||0)*1000;
+    if(!expMs||expMs>Date.now()+120000)return sess.access_token;
+    if(!sess.refresh_token)return null;
+    var r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{
+      method:'POST',headers:{'apikey':PUB,'Content-Type':'application/json'},
+      body:JSON.stringify({refresh_token:sess.refresh_token}),cache:'no-store'});
+    if(!r.ok)return null;
+    var data=await r.json();
+    if(!data||!data.access_token)return null;
+    try{localStorage.setItem(CLOUD_KEY,JSON.stringify(data))}catch(e){}
+    return data.access_token;
+  }
+  async function load(force){
+    if(carregando)return;
+    if(licencas&&!force){render();return}
+    var sess=cloudSession();
+    if(!sess){
+      setStatus('Para ver a lista, entre em “Login e nuvem” com o e-mail de '
+        +'administração. O código local libera os recursos, mas a lista de '
+        +'licenças só o servidor entrega, e só para esse login.');
+      return;
+    }
+    carregando=true;
+    setStatus('Carregando licenças do servidor…');
+    try{
+      var token=await freshToken(sess);
+      if(!token)throw new Error('sessão expirada');
+      var r=await fetch(SB+'/rest/v1/rpc/concursoria_admin_licenses',{
+        method:'POST',
+        headers:{'apikey':PUB,'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+        body:'{}',cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      var data=await r.json();
+      if(!data||data.status!=='admin'){
+        licencas=null;
+        setStatus('Este login não é o de administração, então o servidor não '
+          +'entregou a lista. Entre com o e-mail de administração para ver as licenças.');
+        var box=$('adminLista'); if(box)box.innerHTML='';
+        return;
+      }
+      licencas=Array.isArray(data.licenses)?data.licenses:[];
+      setStatus('Licenças carregadas do servidor ('+licencas.length+' no total).');
+      render();
+    }catch(e){
+      setStatus('Não consegui carregar agora (rede, servidor ou a parte 5 do SQL '
+        +'ainda não executada). Toque em Atualizar para tentar de novo.');
+    }finally{carregando=false}
+  }
+
+  function openPanel(){
+    if(!isAdminState())return;
+    if(typeof window.go==='function')window.go('admin');
+    else{
+      document.querySelectorAll('.view').forEach(function(v){
+        v.classList.toggle('active',v.id==='admin')});
+    }
+    load(false);
+  }
+
+  function updateVisibility(){
+    var btn=$('adminNavBtn'); if(!btn)return;
+    var admin=isAdminState();
+    btn.hidden=!admin;
+    if(!admin){
+      var sec=$('admin');
+      if(sec&&sec.classList.contains('active')&&typeof window.go==='function')
+        window.go('dashboard');
+    }
+  }
+
+  function wire(){
+    inject();
+    updateVisibility();
+    var tries=0;
+    var iv=setInterval(function(){
+      inject(); updateVisibility();
+      if(++tries>=30)clearInterval(iv);
+    },1000);
+    window.addEventListener('pageshow',updateVisibility);
+    window.addEventListener('focus',updateVisibility);
+  }
+  window.__ctAdminPanel={stats:stats,statusEfetivo:statusEfetivo,
+    load:load,open:openPanel,updateVisibility:updateVisibility,
+    setLicencas:function(l){licencas=l;render()}};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire,{once:true});
+  else wire();
+})();
+</script>
+
 </body>
 
 </html>
