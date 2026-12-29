@@ -5125,6 +5125,20 @@ body.light #sidebarCloseBtn{background:#e8f3fd;color:#0b2c4d;border-color:#9fc6e
   document.addEventListener('visibilitychange',function(){if(!document.hidden)heal();});
 })();
 </script>
+
+<style id="v53-portao-celular">
+/* Portão do código: suporte em cima, cartão embaixo, formulário visível.
+   Antes o suporte entrava como coluna lateral e espremia o cartão à direita. */
+.access-gate{flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;overflow-y:auto!important}
+.gate-support{width:100%;max-width:980px;margin:0 auto}
+.access-card{width:min(980px,100%)!important;margin:0 auto}
+@media(max-width:820px){
+  .access-card{grid-template-columns:1fr!important;max-height:none!important}
+  .access-form{order:-1}
+  .access-visual{order:0}
+  .victory-art img,.real-people-art img{max-width:100%!important;height:auto!important}
+}
+</style>
 </body>
 
 </html>
