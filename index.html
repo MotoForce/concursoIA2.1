@@ -985,7 +985,7 @@ dialog:not([open]){display:none!important}
           </article>
           <article class="plano-card plano-destaque">
             <h3>SEEDF 2027 Completo</h3>
-            <p class="plano-preco">R$ 147 <small>/ 180 dias</small></p>
+            <p class="plano-preco" id="planoPrecoCompleto"><s>de R$ 147</s> R$ 49,90 <small>/ 180 dias</small></p>
             <div class="promo-box" id="promoPlanosBox" hidden>
               <p class="promo-titulo">Primeiras 10 licenças: <strong>R$ 49,90</strong> <s>de R$ 147</s></p>
               <p class="promo-condicao">Promoção válida enquanto durarem as 10 primeiras licenças promocionais. Mesmo plano completo, por 180 dias, no e-mail da compra.</p>
@@ -997,7 +997,7 @@ dialog:not([open]){display:none!important}
               <li>Discursiva completa, flashcards, mapas e verticalizador</li>
               <li>Licença individual no seu e-mail, conferida no servidor</li>
             </ul>
-            <a id="planosComprarBtn" class="primary planos-comprar" href="#" target="_blank" rel="noopener">Comprar por R$ 147</a>
+            <a id="planosComprarBtn" class="primary planos-comprar" href="#" hidden target="_blank" rel="noopener">Comprar por R$ 147</a>
             <p class="plano-nota">Comprou? Entre em <strong>Login e nuvem</strong> com o <strong>mesmo e-mail da compra</strong> e o plano libera sozinho. Suporte: <a href="mailto:contato@limavirtual.com.br">contato@limavirtual.com.br</a></p>
           </article>
         </div>
@@ -1296,7 +1296,7 @@ dialog:not([open]){display:none!important}
             <a id="promoComprarBtn2" class="primary planos-comprar promo-comprar" href="#" target="_blank" rel="noopener">Comprar por R$ 49,90</a>
           </div>
           <div class="button-row">
-            <a id="planosComprarBtn2" class="primary planos-comprar" href="#" target="_blank" rel="noopener">SEEDF 2027 Completo — R$ 147 / 180 dias</a>
+            <a id="planosComprarBtn2" class="primary planos-comprar" href="#" hidden target="_blank" rel="noopener">SEEDF 2027 Completo — R$ 147 / 180 dias</a>
             <button id="planosVerificarBtn" class="secondary" type="button">Já comprei: verificar minha licença</button>
             <button id="planosAbrirBtn" class="ghost" type="button">Ver planos</button>
             <button id="planosTestarAlunoBtn" class="ghost" type="button" hidden>Testar como aluno (sair da administração neste aparelho)</button>
@@ -4621,7 +4621,7 @@ async function saveManual(){if(!uid)return;if(revision===null && !confirm('Envia
 function downloadBackup(){const data=capture();const blob=new Blob([JSON.stringify({app:cfg.id,createdAt:new Date().toISOString(),data},null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=cfg.id+'-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),600);msg('Backup local gerado para guardar com segurança.');}
 function initUI(){const style=document.createElement('style');style.textContent=`#lv-cloud-open{position:fixed;right:14px;bottom:16px;z-index:2147483600;max-width:calc(100vw - 28px);padding:12px 15px;border-radius:16px;border:2px solid #b4e1fc;background:#075985;color:white;font:700 15px/1.3 system-ui,sans-serif;box-shadow:0 8px 30px #0006;cursor:pointer}#lv-cloud-dialog{position:fixed;inset:0;z-index:2147483601;overflow:auto;background:#000b;padding:5vh 12px;display:none;align-items:flex-start;justify-content:center}#lv-cloud-dialog.lv-active{display:flex}#lv-cloud-panel{color:#182436!important;background:#fff!important;font:15px/1.5 system-ui,sans-serif;width:min(100%,480px);border-radius:22px;padding:21px;box-shadow:0 20px 70px #0007}#lv-cloud-panel *{box-sizing:border-box}#lv-cloud-panel input[type=email],#lv-cloud-panel input[type=password]{display:block;width:100%;border:1px solid #cbd5e1;border-radius:11px;padding:12px;font-size:16px;margin:6px 0 12px;background:white;color:#182436}#lv-cloud-panel button{font:600 14px/1.3 system-ui,sans-serif;padding:10px 13px;border-radius:11px;border:1px solid #96bacf;color:#082944;background:#f3f9ff;cursor:pointer}#lv-cloud-panel button:disabled{opacity:.6}#lv-cloud-panel button.lv-main{background:#075985;color:#fff}#lv-cloud-panel [hidden]{display:none!important}#lv-cloud-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#lv-cloud-message{font-size:13px;min-height:28px;margin:12px 0}#lv-cloud-panel p{font-size:13px;margin:9px 0}#lv-cloud-panel label{font-size:14px}`;document.head.appendChild(style);
  const b=document.createElement('button');b.id='lv-cloud-open';b.type='button';b.textContent='🔐 Login e nuvem';b.addEventListener('click',()=>el('lv-cloud-dialog').classList.add('lv-active'));document.body.appendChild(b);
- const modal=document.createElement('div');modal.id='lv-cloud-dialog';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Minha conta e progresso na nuvem');modal.innerHTML=`<section id="lv-cloud-panel"><div style="display:flex;gap:8px;justify-content:space-between;align-items:center"><strong>🔐 ${cfg.title} — Minha conta</strong><button type="button" id="lv-cloud-close" aria-label="Fechar">✕</button></div><p>Entre com o <b>e-mail da compra</b> para liberar o plano completo. Seu progresso fica salvo na sua conta e acompanha você em outro aparelho.</p><p id="lv-cloud-account">Você ainda não entrou.</p><p id="lv-cloud-license" role="status">Licença: demonstração gratuita.</p><label for="lv-cloud-email">E-mail do titular da conta</label><input id="lv-cloud-email" type="email" autocomplete="username" placeholder="seu@email.com"><label for="lv-cloud-password">Senha</label><input id="lv-cloud-password" type="password" autocomplete="current-password" minlength="6" placeholder="Sua senha">${cfg.guardian?'<label><input type="checkbox" id="lv-cloud-guardian"> Sou responsável adulto pela conta e pelos dados de aprendizagem.</label>':''}<div id="lv-cloud-buttons"><button id="lv-cloud-signin" class="lv-main" type="button">Entrar</button><button id="lv-cloud-signup" type="button">Criar conta</button><button id="lv-cloud-push" type="button" hidden>Salvar na nuvem</button><button id="lv-cloud-pull" type="button" hidden>Restaurar da nuvem</button><button id="lv-cloud-logout" type="button" hidden>Sair da conta</button><button id="lv-cloud-backup" type="button">Baixar backup</button></div><p id="lv-cloud-status" hidden>Sincronização pausada</p><p id="lv-cloud-message" role="status" aria-live="polite"></p><p>Use uma senha só para esta conta. Sem internet, seu progresso fica guardado neste aparelho e sincroniza quando a conexão voltar.</p>${cfg.id==='concursoria'?'<p style="border-top:1px solid #e4edf4;padding-top:10px">Plano completo: <b>R$ 147 por 180 dias</b>, no e-mail da compra. <span id="promoCloudNote" hidden>Promoção: <b>primeiras 10 licenças a R$ 49,90</b>, enquanto durarem — botão na tela de planos.</span> Comprou e não liberou? Confira se entrou com o mesmo e-mail da compra. Suporte: contato@limavirtual.com.br</p>':''}</section>`;
+ const modal=document.createElement('div');modal.id='lv-cloud-dialog';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Minha conta e progresso na nuvem');modal.innerHTML=`<section id="lv-cloud-panel"><div style="display:flex;gap:8px;justify-content:space-between;align-items:center"><strong>🔐 ${cfg.title} — Minha conta</strong><button type="button" id="lv-cloud-close" aria-label="Fechar">✕</button></div><p>Entre com o <b>e-mail da compra</b> para liberar o plano completo. Seu progresso fica salvo na sua conta e acompanha você em outro aparelho.</p><p id="lv-cloud-account">Você ainda não entrou.</p><p id="lv-cloud-license" role="status">Licença: demonstração gratuita.</p><label for="lv-cloud-email">E-mail do titular da conta</label><input id="lv-cloud-email" type="email" autocomplete="username" placeholder="seu@email.com"><label for="lv-cloud-password">Senha</label><input id="lv-cloud-password" type="password" autocomplete="current-password" minlength="6" placeholder="Sua senha">${cfg.guardian?'<label><input type="checkbox" id="lv-cloud-guardian"> Sou responsável adulto pela conta e pelos dados de aprendizagem.</label>':''}<div id="lv-cloud-buttons"><button id="lv-cloud-signin" class="lv-main" type="button">Entrar</button><button id="lv-cloud-signup" type="button">Criar conta</button><button id="lv-cloud-push" type="button" hidden>Salvar na nuvem</button><button id="lv-cloud-pull" type="button" hidden>Restaurar da nuvem</button><button id="lv-cloud-logout" type="button" hidden>Sair da conta</button><button id="lv-cloud-backup" type="button">Baixar backup</button></div><p id="lv-cloud-status" hidden>Sincronização pausada</p><p id="lv-cloud-message" role="status" aria-live="polite"></p><p>Use uma senha só para esta conta. Sem internet, seu progresso fica guardado neste aparelho e sincroniza quando a conexão voltar.</p>${cfg.id==='concursoria'?'<p style="border-top:1px solid #e4edf4;padding-top:10px"><span id="precoCloudNote">Plano completo: <b>R$ 147 por 180 dias</b>, no e-mail da compra.</span> <span id="promoCloudNote" hidden>Plano completo em promoção: <b>primeiras 10 licenças a R$ 49,90</b> (<s>de R$ 147</s>) por 180 dias, enquanto durarem, no e-mail da compra — botão na tela de planos.</span> Comprou e não liberou? Confira se entrou com o mesmo e-mail da compra. Suporte: contato@limavirtual.com.br</p>':''}</section>`;
  document.body.appendChild(modal);
  el('lv-cloud-close').onclick=()=>modal.classList.remove('lv-active');modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('lv-active')});
  el('lv-cloud-signin').onclick=()=>signIn(false);el('lv-cloud-signup').onclick=()=>signIn(true);el('lv-cloud-push').onclick=saveManual;el('lv-cloud-pull').onclick=restoreManual;el('lv-cloud-logout').onclick=logout;el('lv-cloud-backup').onclick=downloadBackup;
@@ -5299,8 +5299,10 @@ body.sidebar-open #sidebarScrim{pointer-events:auto}
   window.CONCURSORIA_CHECKOUT_URL=CHECKOUT_URL;
 
   /* >>> PROMOÇÃO primeiras 10 licenças <<<
-     Para desligar quando as 10 completarem: PROMO_ATIVA=false.
-     O anúncio some e o site volta só ao checkout principal R$ 147. */
+     Com PROMO_ATIVA=true o ÚNICO caminho de compra visível (demonstração/
+     expirado) é o promocional R$ 49,90; R$ 147 aparece só riscado, como
+     referência. Quando as 10 esgotarem: PROMO_ATIVA=false — a promoção
+     some e o checkout principal R$ 147 volta a ser o único caminho. */
   var PROMO_ATIVA=true;
   var PROMO_URL='https://pay.kiwify.com.br/zSOeuzT';
   window.CONCURSORIA_PROMO_ATIVA=PROMO_ATIVA;
@@ -5310,7 +5312,16 @@ body.sidebar-open #sidebarScrim{pointer-events:auto}
     ['promoPlanosBox','promoPanelBox'].forEach(function(id){
       var box=$(id); if(box)box.hidden=!mostrar;
     });
+    /* exclusividade: promocao visivel => nenhum botao R$ 147 alcancavel */
+    ['planosComprarBtn','planosComprarBtn2'].forEach(function(id){
+      var a=$(id); if(a)a.hidden=mostrar;
+    });
+    var preco=$('planoPrecoCompleto');
+    if(preco)preco.innerHTML=mostrar
+      ? '<s>de R$ 147</s> R$ 49,90 <small>/ 180 dias</small>'
+      : 'R$ 147 <small>/ 180 dias</small>';
     var nota=$('promoCloudNote'); if(nota)nota.hidden=!mostrar;
+    var notaCheia=$('precoCloudNote'); if(notaCheia)notaCheia.hidden=mostrar;
     ['promoComprarBtn','promoComprarBtn2'].forEach(function(id){
       var a=$(id); if(a)a.href=PROMO_URL;
     });
@@ -5352,16 +5363,16 @@ body.sidebar-open #sidebarScrim{pointer-events:auto}
     else if(next==='COMPLETO'){ if(titulo)titulo.textContent='SEEDF 2027 Completo';
       msg='Licença ativa'+(licInfo&&licInfo.email?' para '+licInfo.email:'')+', válida até '+fmtDate(access.expiresAt)+'. Banco completo, simulado de 120 itens e discursiva liberados.'; }
     else if(next==='EXPIRADO'){ if(titulo)titulo.textContent='Licença expirada';
-      msg='Sua licença venceu'+(access.expiresAt?' em '+fmtDate(access.expiresAt):'')+'. Você voltou à demonstração gratuita; renove por R$ 147 para liberar tudo por mais 180 dias.'+(PROMO_ATIVA?' Promoção: primeiras 10 licenças a R$ 49,90, enquanto durarem.':''); }
+      msg='Sua licença venceu'+(access.expiresAt?' em '+fmtDate(access.expiresAt):'')+'. Você voltou à demonstração gratuita; '+(PROMO_ATIVA?'renove na promoção das primeiras 10 licenças a R$ 49,90 (de R$ 147), enquanto durarem,':'renove por R$ 147')+' para liberar tudo por mais 180 dias.'; }
     else { if(titulo)titulo.textContent='Demonstração gratuita';
-      msg='Você está na demonstração: trilha visível, 1 treino curto e 1 proposta de discursiva. O plano completo (R$ 147 / 180 dias) libera os 846 núcleos do edital, o simulado de 120 itens e todo o banco.'+(PROMO_ATIVA?' Promoção: primeiras 10 licenças a R$ 49,90, enquanto durarem.':''); }
+      msg='Você está na demonstração: trilha visível, 1 treino curto e 1 proposta de discursiva. O plano completo ('+(PROMO_ATIVA?'promoção: primeiras 10 licenças a R$ 49,90, de R$ 147':'R$ 147')+' / 180 dias) libera os 846 núcleos do edital, o simulado de 120 itens e todo o banco.'; }
     if(status)status.textContent=msg;
     if(gateStatus)gateStatus.textContent=msg;
     var licLine=$('lv-cloud-license');
     if(licLine)licLine.textContent = next==='COMPLETO'
       ? 'Licença: SEEDF 2027 Completo, válida até '+fmtDate(access.expiresAt)+'.'
       : next==='EXPIRADO'
-      ? 'Licença: expirada'+(access.expiresAt?' em '+fmtDate(access.expiresAt):'')+'. Renove por R$ 147 / 180 dias.'
+      ? 'Licença: expirada'+(access.expiresAt?' em '+fmtDate(access.expiresAt):'')+'. Renove '+(PROMO_ATIVA?'na promoção a R$ 49,90 (de R$ 147)':'por R$ 147')+' / 180 dias.'
       : next==='ADMIN' ? 'Acesso de administração ativo.'
       : 'Licença: demonstração gratuita.';
     var buy=$('planosComprarBtn2');
@@ -5416,7 +5427,7 @@ body.sidebar-open #sidebarScrim{pointer-events:auto}
       var view=nav.dataset.view||nav.dataset.go;
       if(LOCKED_VIEWS.indexOf(view)>=0){
         ev.preventDefault(); ev.stopPropagation();
-        toastPlanos('Esse recurso é do plano completo (R$ 147 / 180 dias'+(PROMO_ATIVA?'; primeiras 10 licenças a R$ 49,90, enquanto durarem':'')+'). Na demonstração você tem a trilha SEEDF, 1 treino curto e 1 proposta de discursiva.');
+        toastPlanos('Esse recurso é do plano completo ('+(PROMO_ATIVA?'promoção: primeiras 10 licenças a R$ 49,90, de R$ 147':'R$ 147')+' / 180 dias). Na demonstração você tem a trilha SEEDF, 1 treino curto e 1 proposta de discursiva.');
         openPlanos(); return;
       }
     }
@@ -5724,6 +5735,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .plano-card ul{margin:0;padding-left:18px;display:grid;gap:5px}
 .plano-card .planos-comprar,.plano-card button{margin-top:auto;text-align:center}
 .planos-comprar{display:inline-block;padding:12px 18px;border-radius:14px;text-decoration:none;font-weight:800}
+.planos-comprar[hidden]{display:none!important}
+.plano-preco s{font-size:16px;font-weight:600;opacity:.75}
 .plano-nota{font-size:13px;opacity:.9}
 .admin-code{margin-top:16px;text-align:left}
 .admin-code summary{cursor:pointer;font-size:13px;opacity:.75}
