@@ -5596,7 +5596,7 @@ function applySample(){ if(sample&&!fullLoaded)applyBank(sample,false); }
 /* --- amostra pública --- */
 function loadSample(){
   var sc=document.createElement('script');
-  sc.src='amostra.js?v=60'; sc.async=true;
+  sc.src='amostra.js?v=61'; sc.async=true;
   sc.onload=function(){
     sample=window.__CT_BANK_SAMPLE__||[];
     if(!fullLoaded)applyBank(sample,false);
@@ -5979,7 +5979,7 @@ body.light .admin-filtros input,body.light .admin-filtros select{background:#f7f
 body.light .admin-lic .admin-alerta{color:#92600a}
 .admin-valuation{display:grid;gap:10px;margin-top:14px}
 .admin-valuation .admin-faixa{padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--surface2)}
-.admin-valuation .admin-faixa strong{font-size:20px}
+.admin-valuation .admin-faixa strong{display:block;font-size:20px;margin:4px 0 8px}.admin-valuation .admin-faixa small{display:block;line-height:1.55}
 @media(max-width:760px){.admin-stats{grid-template-columns:1fr 1fr}}
 </style>
 
@@ -6087,24 +6087,25 @@ body.light .admin-lic .admin-alerta{color:#92600a}
         +'<p class="muted">Estimativa de Muse, não é laudo. Sem cliente pagante real até aqui: '
         +'a compra de teste do dono provou o ciclo, mas não conta como receita nem como validação comercial.</p>'
         +'<div class="admin-valuation">'
-        +'<div class="admin-faixa"><span>Hoje, ciclo comercial provado</span><br>'
-        +'<strong>R$ 55–100 mil</strong>'
-        +'<small>808 núcleos SEEDF + acervo, checkout/licença/webhook/Google provados ponta a ponta; '
-        +'sem venda real, sem revisão docente e com o banco ainda público. Acima da faixa dos lotes '
-        +'(R$ 45–90 mil) pelo risco comercial já retirado, sem inflar: o que falta é cliente.</small></div>'
+        +'<div class="admin-faixa"><span>Hoje, mesmo sem piloto pago</span><br>'
+        +'<strong>R$ 65–120 mil</strong>'
+        +'<small>808 núcleos SEEDF + acervo, ciclo comercial provado ponta a ponta e conteúdo '
+        +'completo atrás de login (cofre privado, amostra pública). Sem venda real ainda: o risco '
+        +'que resta é de mercado, não de produto. Acima da faixa anterior (R$ 55–100 mil) porque '
+        +'o desconto do banco público saiu.</small></div>'
         +'<div class="admin-faixa"><span>Com piloto pago validado nas inscrições (26/01–08/03/2027)</span><br>'
         +'<strong>R$ 90–160 mil</strong>'
-        +'<small>Premissas: primeiras vendas reais a R$ 147, revisão docente amostral feita e '
-        +'licença individual operando sem atrito.</small></div>'
+        +'<small>Premissas: primeiras vendas reais a R$ 147 e licença individual operando sem '
+        +'atrito; a revisão docente amostral firma o piso dessa faixa.</small></div>'
         +'<div class="admin-faixa"><span>Teto sazonal até a objetiva (16/05/2027)</span><br>'
         +'<strong>valor cai depois da prova</strong>'
         +'<small>O ativo é o edital vigente: sem próximo edital ancorado, a faixa volta a ser a de '
         +'um sistema de concursos genérico. Vender a janela, não o calendário inteiro.</small></div>'
         +'</div>'
         +'<h3>Degraus que sobem o valor</h3>'
-        +'<ul><li>Primeiras vendas reais (piloto pago na janela de inscrições).</li>'
-        +'<li>Revisão docente amostral dos 808 núcleos novos.</li>'
-        +'<li>Conteúdo atrás de login (banco fora do arquivo público).</li>'
+        +'<ul><li>Primeiras vendas reais (piloto pago na janela de inscrições) — leva à faixa de R$ 90–160 mil.</li>'
+        +'<li>Revisão docente amostral dos 808 núcleos — firma o piso da faixa.</li>'
+        +'<li>Conteúdo atrás de login: feito (banco completo no cofre privado).</li>'
         +'<li>Próximo edital ancorado antes de a objetiva de 16/05/2027 passar.</li></ul>'
         +'</div>';
       main.appendChild(sec);
