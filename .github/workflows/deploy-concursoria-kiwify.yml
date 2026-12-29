@@ -13,3 +13,7 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase functions deploy concursoria-kiwify --project-ref piagfpnjiwpngbikkkfp --no-verify-jwt --yes
+      - name: Deploy Edge Function do banco privado
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy concursoria-banco --project-ref piagfpnjiwpngbikkkfp --no-verify-jwt --yes
